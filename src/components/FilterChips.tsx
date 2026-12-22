@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DownIcon, FilterIcon } from "@/components/icons";
 import type { Tag } from "@/lib/places";
+import { track } from "@/lib/track";
 
 const SHOWN = 3;
 
@@ -98,9 +99,10 @@ export function FilterChips({
               type="button"
               className="chip grow !text-sm"
               aria-pressed={on}
-              onClick={() =>
-                onChange(on ? selected.filter((s) => s !== t.slug) : [...selected, t.slug])
-              }
+              onClick={() => {
+                if (!on) track("filter_used", { filter: t.slug });
+                onChange(on ? selected.filter((s) => s !== t.slug) : [...selected, t.slug]);
+              }}
             >
               {t.label}
             </button>

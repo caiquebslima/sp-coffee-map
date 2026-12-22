@@ -3,6 +3,8 @@ import { Figtree, Fraunces } from "next/font/google";
 import { InlineScript } from "@/components/InlineScript";
 import { themeScript } from "@/lib/theme-script";
 import "./globals.css";
+import { CookieBanner } from "@/components/CookieBanner";
+import { VercelAnalytics } from "@/components/VercelAnalytics";
 
 // Fraunces, a soft old-style serif, for names and titles; Figtree for everything you read and tap.
 const title = Fraunces({ subsets: ["latin"], variable: "--font-title" });
@@ -27,7 +29,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <InlineScript html={themeScript} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <CookieBanner />
+        <VercelAnalytics />
+      </body>
     </html>
   );
 }

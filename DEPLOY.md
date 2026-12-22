@@ -70,7 +70,7 @@ gh auth login
 
 1. Go to https://supabase.com/dashboard/new. Choose the **South America (São Paulo)** region and save the database password.
 2. Note the **project ref**: the code in the dashboard address, `/project/<ref>`.
-3. In **Project Settings → API Keys**, copy the project URL, the `anon` key and the `service_role` key.
+3. In **Project Settings → API Keys**, copy the project URL, the **publishable** key (`sb_publishable_…`, the old `anon`) and the **secret** key (`sb_secret_…`, the old `service_role`). Never put the secret key in a `NEXT_PUBLIC_` variable: those are visible to every visitor.
 4. Run these. The last one asks before changing anything.
 
 ```bash
@@ -111,8 +111,8 @@ openssl rand -hex 32
 | Name | Value |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | project URL from step 3 |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `anon` key |
-| `SUPABASE_SERVICE_ROLE_KEY` | `service_role` key |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | publishable key (`sb_publishable_…`) |
+| `SUPABASE_SERVICE_ROLE_KEY` | secret key (`sb_secret_…`) |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Turnstile site key |
 | `TURNSTILE_SECRET_KEY` | Turnstile secret key |
 | `REVIEW_HASH_SECRET` | first secret |
@@ -158,6 +158,21 @@ It prints the database it writes to. Check that it is the `supabase.co` one, and
 - [ ] A café suggestion shows up in `/admin`
 - [ ] "Mostrar onde estou" works
 - [ ] A shared link shows its preview in WhatsApp
+
+## Analytics (PostHog)
+
+1. Create a free project at https://posthog.com and pick the **US** or **EU** region.
+2. In **Settings → Project**, turn on **Discard client IP data**.
+3. In Vercel, add these as **Config** (the key is public) and redeploy:
+
+| Name | Value |
+|---|---|
+| `NEXT_PUBLIC_POSTHOG_KEY` | the project token, `phc_…` |
+| `NEXT_PUBLIC_POSTHOG_HOST` | only for EU: `https://eu.i.posthog.com` |
+
+Without the key nothing is sent, so leave it out of `.env.local` to keep your own testing out of the numbers.
+
+Events: `cafe_opened`, `filter_used`, `review_sent`, `link_shared`, `cafe_suggested`, plus page views. A banner asks about cookies on the first visit (only when the key is set). Those who accept are recognised when they return; those who refuse are still counted, but each visit looks new.
 
 ## Later releases
 

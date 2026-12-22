@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { Toast } from "@/components/Toast";
 import { locate, NO_LOCATION } from "@/lib/locate";
 import { friendLink } from "@/lib/meet";
+import { track } from "@/lib/track";
 
 const remembered = () => {
   try {
@@ -45,6 +46,7 @@ export function FriendShare() {
     const copied = copyLater(made);
     try {
       setLink(await made);
+      track("link_shared", { kind: "friend" });
       setMessage((await copied) ? "Link copiado." : "Link criado. Toque em “Enviar link”.");
       try {
         localStorage.setItem("name", name.trim());

@@ -7,6 +7,7 @@ import { Turnstile } from "@/components/Turnstile";
 import type { Tag } from "@/lib/places";
 import type { ReviewResult } from "@/lib/review";
 import { slugify } from "@/lib/text";
+import { track } from "@/lib/track";
 
 const MESSAGES: Record<ReviewResult, string> = {
   ok: "Obrigado! Sua avaliação foi registrada.",
@@ -67,6 +68,7 @@ export function ReviewForm({
       token,
     }).catch(() => "error" as const);
     setResult(answer);
+    if (answer === "ok") track("review_sent");
     setSending(false);
     // A token works once.
     setToken("");

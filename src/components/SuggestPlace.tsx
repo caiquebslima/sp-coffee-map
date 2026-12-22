@@ -6,6 +6,7 @@ import { Turnstile } from "@/components/Turnstile";
 import type { Place } from "@/lib/places";
 import type { SuggestionResult } from "@/lib/suggestion";
 import { slugify } from "@/lib/text";
+import { track } from "@/lib/track";
 
 const MESSAGES: Record<SuggestionResult, string> = {
   ok: "Obrigado! Vamos conferir antes de colocar no mapa.",
@@ -39,6 +40,7 @@ export function SuggestPlace({
     setSending(true);
     const answer = await sendSuggestion({ name, address, token }).catch(() => "error" as const);
     setResult(answer);
+    if (answer === "ok") track("cafe_suggested");
     setSending(false);
     setToken("");
     setAttempt((n) => n + 1);

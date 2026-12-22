@@ -17,6 +17,7 @@ import { VISITED } from "@/lib/lists";
 import { type Friend, parseFriend, type Point } from "@/lib/meet";
 import type { Place, Tag } from "@/lib/places";
 import { useLists } from "@/lib/use-lists";
+import { track } from "@/lib/track";
 
 // The map library is large: it loads after the first page.
 const CafeMap = dynamic(() => import("@/components/CafeMap").then((m) => m.CafeMap), {
@@ -53,6 +54,12 @@ export function Home({ places, tags, dishes }: { places: Place[]; tags: Tag[]; d
     };
   }, []);
   const selected = places.find((p) => p.slug === slug) ?? null;
+
+  // However it was opened: a pin, a link, the list or the arrows.
+  const opened = selected?.slug;
+  useEffect(() => {
+    if (opened) track("cafe_opened", { cafe: opened });
+  }, [opened]);
 
   // vaul doesn't open a drawer that is already open on the first render (a shared ?cafe= link).
   const [painted, setPainted] = useState(false);

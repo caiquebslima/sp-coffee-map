@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookieChoice } from "@/components/CookieChoice";
 
 export default function Privacy() {
   return (
@@ -23,6 +24,18 @@ export default function Privacy() {
         um “#”, parte que o navegador não envia ao nosso servidor. Quem receber o link, ou a quem
         ele for repassado, vê esses dados.
       </p>
+      <h2>Estatísticas de uso e cookies</h2>
+      <p>
+        Usamos o PostHog e o Vercel Analytics para contar visitas e saber o que é usado: quais cafés
+        são abertos, quais filtros são marcados e quando alguém avalia, compartilha ou sugere. Não
+        gravamos a tela e não enviamos sua localização, seu nome nem o que você digita.
+      </p>
+      <p>
+        Se você aceitar os cookies, o PostHog guarda no seu aparelho um identificador aleatório para
+        saber que você voltou. Se recusar, as visitas são contadas sem guardar nada. O Vercel
+        Analytics não usa cookies.
+      </p>
+      <CookieChoice />
       <h2>O que guardamos</h2>
       <ul className="mb-4 list-disc space-y-2 pl-5">
         <li>Os itens que você marcou ou escreveu, o café e a data.</li>
@@ -37,9 +50,9 @@ export default function Privacy() {
         </li>
       </ul>
       <p>
-        O endereço IP não é guardado. A verificação contra robôs é da Cloudflare (Turnstile) e o
-        mapa vem do OpenFreeMap; os dois recebem seu IP para funcionar. Sua localização no mapa fica
-        só no seu aparelho.
+        O endereço IP não é guardado. A verificação contra robôs é da Cloudflare (Turnstile), o mapa
+        vem do OpenFreeMap e as estatísticas vão para o PostHog e a Vercel; todos recebem seu IP
+        para funcionar. Sua localização no mapa fica só no seu aparelho.
       </p>
     </main>
   );
