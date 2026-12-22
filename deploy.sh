@@ -55,15 +55,13 @@ git fetch --quiet origin
 git merge-base --is-ancestor origin/main HEAD ||
   fail "o main no GitHub tem commits que esta branch não tem. Traga-os para cá antes."
 commits=$(git log --oneline origin/main..HEAD)
-if [[ -z "$commits" ]]; then
-  echo "Nada novo para publicar: o main no GitHub já está em $(git rev-parse --short HEAD)."
-  exit 0
-fi
 echo "Branch: $branch"
 echo "Supabase: $(cat supabase/.temp/project-ref)"
 if [[ -n "$commits" ]]; then
   echo "Commits que vão para produção:"
   echo "$commits" | sed 's/^/  /'
+else
+  echo "Nada novo para enviar ao GitHub; só o banco será conferido."
 fi
 
 step "2/4 Lint, tipos e testes"
@@ -83,6 +81,12 @@ fi
 remote npx supabase db push --remote
 
 step "4/4 Publicar"
+# Pushed by hand, before the database was ready: Vercel's build failed and has to be run again.
+if [[ -z "$commits" ]]; then
+  echo "Nada para publicar: o main no GitHub já está em $(git rev-parse --short HEAD)."
+  echo "Se o build falhou ou o banco mudou agora, faça Redeploy em vercel.com → Deployments."
+  exit 0
+fi
 confirm "Publicar $(echo "$commits" | wc -l | tr -d ' ') commit(s) em produção agora?" ||
   fail "cancelado; nada foi enviado ao GitHub."
 # Local main follows this branch (fast-forward only), then both go to GitHub; main triggers Vercel.
