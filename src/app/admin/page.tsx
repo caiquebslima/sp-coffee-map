@@ -7,6 +7,12 @@ import { slugify } from "@/lib/text";
 import { decideDish, deleteReview, discardSuggestion, signOut } from "./actions";
 
 const STATUS = { draft: "Rascunho", published: "Publicado", closed: "Fechado" } as const;
+// Alert, success and fail colours; the word is always there too.
+const TONE = { draft: "warn", published: "good", closed: "bad" } as const;
+
+const StatusBadge = ({ status }: { status: keyof typeof STATUS }) => (
+  <span className={`badge status ${TONE[status]}`}>{STATUS[status]}</span>
+);
 
 export default async function Admin({ searchParams }: PageProps<"/admin">) {
   await requireAdmin();
@@ -37,13 +43,19 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
 
   const row = (p: (typeof places)[number]) => (
     <li key={p.id}>
-      <Link href={`/admin?editar=${p.id}`} className="block min-h-11 py-1">
-        {name(p)}
+      <Link
+        href={`/admin?editar=${p.id}`}
+        className={`verdict ${TONE[p.status]} row flex items-center justify-between gap-2 no-underline`}
+      >
+        <span className="min-w-0">
+          <span className="block font-semibold text-ink">{name(p)}</span>
+          <span className="block text-sm break-words text-muted">
+            {p.slug}
+            {noPin(p) ? " · sem coordenadas" : ""}
+          </span>
+        </span>
+        <StatusBadge status={p.status} />
       </Link>
-      <span className="text-sm">
-        {STATUS[p.status]} · {p.slug}
-        {noPin(p) ? " · sem coordenadas" : ""}
-      </span>
     </li>
   );
 
@@ -82,6 +94,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
       <>
         <Link href="/admin">Voltar</Link>
         <h1>{place ? name(place) : "Novo café"}</h1>
+        {place && <StatusBadge status={place.status} />}
         {place && <p className="text-sm">Endereço no site: ?cafe={place.slug}</p>}
         <PlaceForm>
           <input type="hidden" name="id" value={place?.id ?? ""} />
@@ -119,6 +132,9 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
           )}
           {field("Instagram", "instagram", place?.instagram, "https://www.instagram.com/…")}
           {field("Link do Google Maps (opcional)", "maps_url", place?.maps_url)}
+          <p className="text-sm text-muted">
+            Um rascunho com endereço é publicado sozinho quando recebe as coordenadas.
+          </p>
           <label className="field">
             Situação
             <select name="status" defaultValue={place?.status ?? "draft"}>

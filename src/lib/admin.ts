@@ -34,6 +34,19 @@ export function missingToPublish(address: string | null, point: object | null): 
   return missing.length ? `Para publicar falta: ${missing.join(" e ")}.` : null;
 }
 
+/**
+ * A draft goes live the moment it gets its pin. Once it has one, "Rascunho" is a choice and stays.
+ */
+export function statusAfterSave(
+  status: "published" | "draft" | "closed",
+  hadPin: boolean,
+  point: object | null,
+  address: string | null,
+) {
+  const ready = status === "draft" && !hadPin && !missingToPublish(address, point);
+  return ready ? "published" : status;
+}
+
 /** Saves the admin form (RLS still applies to `db`). Returns an error message, or null. */
 export async function savePlace(
   db: SupabaseClient<Database>,
@@ -49,7 +62,7 @@ export async function savePlace(
   if (missing) return missing;
 
   const current = id
-    ? (await db.from("places").select("brand_id").eq("id", id).single()).data
+    ? (await db.from("places").select("brand_id, lat").eq("id", id).single()).data
     : null;
   const found = await db.from("brands").select("id").eq("name", brand).maybeSingle();
   if (found.error) return found.error.message;
@@ -63,7 +76,13 @@ export async function savePlace(
     if (error) return error.message;
   }
 
-  const row = { ...fields, brand_id: brandId, lat: point?.lat ?? null, lng: point?.lng ?? null };
+  const row = {
+    ...fields,
+    status: statusAfterSave(fields.status, current?.lat != null, point, fields.address),
+    brand_id: brandId,
+    lat: point?.lat ?? null,
+    lng: point?.lng ?? null,
+  };
   let placeId = id;
   if (id) {
     const { error } = await db.from("places").update(row).eq("id", id);
