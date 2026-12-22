@@ -86,8 +86,13 @@ step "4/4 Publicar"
 confirm "Publicar $(echo "$commits" | wc -l | tr -d ' ') commit(s) em produção agora?" ||
   fail "cancelado; nada foi enviado ao GitHub."
 # Local main follows this branch (fast-forward only), then both go to GitHub; main triggers Vercel.
-if [[ "$branch" != "main" ]]; then remote git fetch --quiet . "HEAD:main"; fi
-remote git push origin main "$branch"
+# Git refuses a push that names main twice, so on main itself it is named once.
+refs=(main)
+if [[ "$branch" != "main" ]]; then
+  remote git fetch --quiet . "HEAD:main"
+  refs+=("$branch")
+fi
+remote git push origin "${refs[@]}"
 echo
 if ((DRY)); then
   echo "Teste concluído: nada foi enviado nem gravado."
