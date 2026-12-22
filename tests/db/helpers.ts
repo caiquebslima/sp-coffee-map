@@ -18,6 +18,7 @@ export async function resetTables() {
   const db = service();
   ok(await db.from("reviews").delete().gt("id", 0));
   ok(await db.from("submission_log").delete().gt("id", 0));
+  ok(await db.from("review_log").delete().gt("id", 0));
   ok(await db.from("tags").delete().eq("kind", "prato"));
   ok(await db.from("place_suggestions").delete().gt("id", 0));
   ok(await db.from("places").delete().neq("slug", ""));

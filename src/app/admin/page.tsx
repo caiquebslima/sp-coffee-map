@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { PhotoForm } from "@/components/admin/PhotoForm";
 import { PlaceForm } from "@/components/admin/PlaceForm";
 import { requireAdmin } from "@/lib/auth/admin";
 import { fetchAll } from "@/lib/paging";
+import { photoUrl } from "@/lib/photo-store";
 import { createServerClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/text";
-import { decideDish, deleteReview, discardSuggestion, signOut } from "./actions";
+import { decideDish, decidePhoto, deleteReview, discardSuggestion, signOut } from "./actions";
 
 const STATUS = { draft: "Rascunho", published: "Publicado", closed: "Fechado" } as const;
 // Alert, success and fail colours; the word is always there too.
@@ -69,6 +71,16 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
     ]);
     if (tags.error || chosen.error) throw new Error("Não deu para ler os destaques.");
     const on = new Set(chosen.data.map((t) => t.tag_id));
+    const photo = place
+      ? (
+          await db
+            .from("place_photos")
+            .select("id, path")
+            .eq("place_id", place.id)
+            .eq("approved", true)
+            .maybeSingle()
+        ).data
+      : null;
     // A new café opened from a suggestion starts with its name and address.
     const suggestion = one("sugestao")
       ? (
@@ -163,6 +175,22 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
             </div>
           </fieldset>
         </PlaceForm>
+        {place && (
+          <>
+            <h2>Foto</h2>
+            {photo && (
+              <form action={decidePhoto}>
+                <input type="hidden" name="id" value={photo.id} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photoUrl(photo.path)} alt="" className="mb-2 w-full rounded-2xl" />
+                <button type="submit" className="button">
+                  Remover foto
+                </button>
+              </form>
+            )}
+            <PhotoForm key={place.id} placeId={place.id} />
+          </>
+        )}
       </>
     );
   }
@@ -178,7 +206,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
   const byId = new Map(places.map((p) => [p.id, p]));
   const pending = await db
     .from("tags")
-    .select("id, label")
+    .select("id, label, review_tags(reviews(place_id))")
     .eq("kind", "prato")
     .eq("active", false)
     .eq("rejected", false)
@@ -186,6 +214,12 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
   if (pending.error) throw new Error(pending.error.message);
   const suggested = await db.from("place_suggestions").select("*").order("id");
   if (suggested.error) throw new Error(suggested.error.message);
+  const photos = await db
+    .from("place_photos")
+    .select("id, path, place_id")
+    .eq("approved", false)
+    .order("id");
+  if (photos.error) throw new Error(photos.error.message);
   const date = new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short",
     timeStyle: "short",
@@ -235,14 +269,43 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
           </ul>
         </>
       )}
+      {photos.data.length > 0 && (
+        <>
+          <h2>Fotos para aprovar ({photos.data.length})</h2>
+          <ul>
+            {photos.data.map((p) => (
+              <li key={p.id} className="py-2">
+                <strong>{name(byId.get(p.place_id)!)}</strong>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photoUrl(p.path)} alt="" className="my-2 w-full rounded-2xl" />
+                <form action={decidePhoto} className="flex gap-2">
+                  <input type="hidden" name="id" value={p.id} />
+                  <button type="submit" name="decision" value="approve" className="button primary">
+                    Aprovar
+                  </button>
+                  <button type="submit" name="decision" value="reject" className="button">
+                    Rejeitar
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {params.nome && <p role="alert">Nome inválido: use só palavras, até 40 letras.</p>}
       {pending.data.length > 0 && (
         <>
-          <h2>Itens novos para aprovar ({pending.data.length})</h2>
+          <h2>Especialidades para aprovar ({pending.data.length})</h2>
           <ul>
             {pending.data.map((t) => (
               <li key={t.id}>
                 <form action={decideDish} className="field">
+                  <span className="text-sm">
+                    Em:{" "}
+                    {[...new Set(t.review_tags.map((r) => r.reviews!.place_id))]
+                      .map((id) => name(byId.get(id)!))
+                      .join(", ") || "nenhum café (avaliação apagada)"}
+                  </span>
                   <input type="hidden" name="id" value={t.id} />
                   <input name="label" defaultValue={t.label} maxLength={40} aria-label="Nome" />
                   <span className="flex gap-2">

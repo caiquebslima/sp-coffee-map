@@ -118,6 +118,7 @@ openssl rand -hex 32
 | `REVIEW_HASH_SECRET` | first secret |
 | `CRON_SECRET` | second secret |
 | `SITE_URL` | `https://<project>.vercel.app` |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | address shown on `/privacidade` for removal and data requests (redeploy after changing) |
 
 4. Click **Deploy**. If the final address differs from what you guessed, update `SITE_URL` and the Turnstile hostname, then redeploy.
 

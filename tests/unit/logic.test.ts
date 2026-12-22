@@ -107,6 +107,8 @@ describe("list import", () => {
 describe("login redirect", () => {
   it("stays on this site", () => {
     expect(safeNext("//evil.example")).toBe("/admin");
+    for (const next of ["/.//evil.example", "/..//evil.example", "/%2e//evil.example"])
+      expect(safeNext(next)).toBe("/admin");
     expect(safeNext("/admin?q=1")).toBe("/admin?q=1");
   });
 });

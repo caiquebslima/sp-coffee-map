@@ -3,6 +3,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { isHot } from "@/lib/filter";
 import { fetchAll } from "@/lib/paging";
+import { photoUrl } from "@/lib/photo-store";
 import { createPublicClient } from "@/lib/supabase/server";
 
 export type Place = {
@@ -16,6 +17,8 @@ export type Place = {
   neighborhood: string | null;
   instagram: string | null;
   mapsUrl: string | null;
+  /** Address of the approved photo of the front, if any. */
+  photo: string | null;
   lat: number;
   lng: number;
   badges: string[];
@@ -35,7 +38,7 @@ export async function getMapData(): Promise<{ places: Place[]; tags: Tag[]; dish
   cacheLife("daily");
   cacheTag("content");
   const db = createPublicClient();
-  const [rows, badges, totals, tags] = await Promise.all([
+  const [rows, badges, totals, tags, photos] = await Promise.all([
     fetchAll((a, b) =>
       db
         .from("places")
@@ -49,8 +52,12 @@ export async function getMapData(): Promise<{ places: Place[]; tags: Tag[]; dish
     fetchAll((a, b) => db.rpc("place_badges").range(a, b)),
     fetchAll((a, b) => db.rpc("review_counts").range(a, b)),
     db.from("tags").select("slug, label, kind").eq("active", true).order("position").order("label"),
+    fetchAll((a, b) =>
+      db.from("place_photos").select("place_id, path").eq("approved", true).order("id").range(a, b),
+    ),
   ]);
   if (tags.error) throw new Error(tags.error.message);
+  const photo = new Map(photos.map((p) => [p.place_id, photoUrl(p.path)]));
   const byPlace = new Map(badges.map((b) => [b.place_id, b]));
   const total = new Map(totals.map((t) => [t.place_id, t]));
   const chips = tags.data.filter((t) => t.kind !== "prato");
@@ -76,6 +83,7 @@ export async function getMapData(): Promise<{ places: Place[]; tags: Tag[]; dish
     neighborhood: r.neighborhood,
     instagram: r.instagram,
     mapsUrl: r.maps_url,
+    photo: photo.get(r.id) ?? null,
     badges: (byPlace.get(r.id)?.badges ?? []).filter(notDish),
     improve: (byPlace.get(r.id)?.improve ?? []).filter(notDish),
     dishes: likedDishes(byPlace.get(r.id)?.liked_counts),

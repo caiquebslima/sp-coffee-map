@@ -124,6 +124,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      place_photos: {
+        Row: {
+          approved: boolean;
+          created_at: string;
+          id: number;
+          path: string;
+          place_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          approved?: boolean;
+          created_at?: string;
+          id?: never;
+          path: string;
+          place_id: string;
+        };
+        Update: {
+          approved?: boolean;
+          created_at?: string;
+          id?: never;
+          path?: string;
+          place_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "place_photos_place_id_fkey";
+            columns: ["place_id"];
+            isOneToOne: false;
+            referencedRelation: "places";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       places: {
         Row: {
           address: string | null;
@@ -251,6 +284,13 @@ export type Database = {
           },
         ];
       };
+      review_log: {
+        Row: { created_at: string; id: number; net_hash: string };
+        ComputedFields: never;
+        Insert: { created_at?: string; id?: never; net_hash: string };
+        Update: { created_at?: string; id?: never; net_hash?: string };
+        Relationships: [];
+      };
       submission_log: {
         Row: {
           created_at: string;
@@ -323,6 +363,14 @@ export type Database = {
           recent: number;
           reviews: number;
         }[];
+      };
+      photo_gate: {
+        Args: { p_net_hash: string; p_place: string };
+        Returns: string;
+      };
+      save_photo: {
+        Args: { p_net_hash: string; p_path: string; p_place: string };
+        Returns: string;
       };
       save_suggestion: {
         Args: { p_address: string; p_name: string; p_net_hash: string };

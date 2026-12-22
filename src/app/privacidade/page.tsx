@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { CookieChoice } from "@/components/CookieChoice";
 
+// Set on Vercel, so the address stays out of the public repository.
+const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
+
 export default function Privacy() {
   return (
     <main className="mx-auto max-w-prose px-5 py-6 leading-relaxed">
@@ -16,8 +19,8 @@ export default function Privacy() {
       </p>
       <h2>Listas e amigos</h2>
       <p>
-        “Quero ir”, “Já fui”, suas listas e o nome que você digita para chamar um amigo ficam só no
-        seu aparelho.
+        “Quero ir”, “Já fui”, suas listas, o nome que você digita para chamar um amigo, o tema e sua
+        escolha sobre cookies ficam só no seu aparelho.
       </p>
       <p>
         O link para chamar um amigo leva sua localização aproximada (uns 100 m) e seu nome depois de
@@ -41,19 +44,55 @@ export default function Privacy() {
         <li>Os itens que você marcou ou escreveu, o café e a data.</li>
         <li>Se você sugerir um café, o nome e o endereço que escreveu.</li>
         <li>
+          Se você enviar uma foto, a imagem, sem os dados de localização e da câmera. Ela só aparece
+          depois de revisada.
+        </li>
+        <li>
           Um código embaralhado da sua rede combinado com aquele café, enquanto a avaliação existir.
           Ele serve para impedir avaliações repetidas e não liga um café a outro.
         </li>
         <li>
-          Se você sugerir um café, um código embaralhado da sua rede para limitar sugestões por
-          hora, apagado depois de 24 horas (no máximo 48).
+          Ao avaliar, sugerir um café ou enviar uma foto, um código embaralhado da sua rede para
+          limitar envios, apagado depois de 24 horas (no máximo 48). Ele não diz qual café você
+          avaliou.
         </li>
       </ul>
+      <h2>Por quanto tempo</h2>
+      <ul className="mb-4 list-disc space-y-2 pl-5">
+        <li>Avaliações e fotos publicadas: enquanto estiverem no site.</li>
+        <li>Sugestões e fotos em revisão: até serem aprovadas ou descartadas.</li>
+        <li>
+          Fotos recusadas são apagadas. Nomes de itens recusados ficam guardados, sem identificar
+          quem os escreveu, para não voltarem à fila.
+        </li>
+      </ul>
+      <h2>Quem recebe dados</h2>
       <p>
-        O endereço IP não é guardado. A verificação contra robôs é da Cloudflare (Turnstile), o mapa
-        vem do OpenFreeMap e as estatísticas vão para o PostHog e a Vercel; todos recebem seu IP
-        para funcionar. Sua localização no mapa fica só no seu aparelho.
+        O Supabase guarda os dados e as fotos, a Vercel hospeda o site, a Cloudflare (Turnstile)
+        verifica se você não é um robô, o OpenFreeMap entrega o mapa e o PostHog e a Vercel recebem
+        as estatísticas. Todos recebem seu IP para funcionar e podem processar dados fora do Brasil.
+        O site não grava seu IP, mas esses serviços podem registrá-lo nos próprios logs. Sua
+        localização no mapa fica só no seu aparelho.
       </p>
+      <h2>Seus direitos e remoção de fotos</h2>
+      <p>
+        O site é mantido por uma pessoa física. Contamos visitas e limitamos envios com base no
+        legítimo interesse; os cookies, só com o seu consentimento. Pela LGPD (art. 18), você pode
+        pedir acesso, correção ou exclusão dos seus dados. Como não há cadastro, diga o café e a
+        data: nem sempre dá para confirmar quem enviou. Você também pode reclamar à ANPD.
+      </p>
+      <p>
+        Quer que uma foto saia do site, por ser sua, por aparecer nela ou por representar seu café?
+        Diga qual é o café e o motivo. A foto pode ser retirada enquanto o pedido é analisado.
+      </p>
+      {CONTACT && (
+        <p>
+          Contato:{" "}
+          <a className="underline" href={`mailto:${CONTACT}`}>
+            {CONTACT}
+          </a>
+        </p>
+      )}
     </main>
   );
 }

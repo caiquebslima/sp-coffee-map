@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Drawer } from "vaul";
 import { CopyButton } from "@/components/CopyButton";
 import { CloseIcon, CupIcon, InstagramIcon, NextIcon, PinIcon, PrevIcon } from "@/components/icons";
+import { PhotoUpload } from "@/components/PhotoUpload";
 import { PlaceLists } from "@/components/PlaceLists";
 import { ReviewForm } from "@/components/ReviewForm";
 import { ShareButton } from "@/components/ShareButton";
@@ -149,6 +150,16 @@ export function PlaceSheet({
                 </a>
               )}
             </div>
+            {place.photo && (
+              // Already sized and compressed on upload.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={place.photo}
+                alt={`Fachada: ${fullName(place)}`}
+                loading="lazy"
+                className="mt-4 aspect-[4/3] w-full rounded-2xl object-cover"
+              />
+            )}
             {place.hot && <p className="badge hot mt-4">🔥 Em alta</p>}
             <PlaceLists key={place.id} slug={place.slug} />
             <p className="mt-4 text-sm font-semibold text-muted">
@@ -189,6 +200,7 @@ export function PlaceSheet({
             )}
             {expanded && (
               <>
+                {!place.photo && <PhotoUpload key={place.id} placeId={place.id} />}
                 {place.improve.length > 0 && (
                   <p className="mt-4 text-muted">
                     <strong className="text-ink">Pode melhorar:</strong>{" "}
