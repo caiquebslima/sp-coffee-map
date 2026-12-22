@@ -15,6 +15,8 @@
   --accent-ink: #fff8f0;
   --matcha: #3f5a2c;
   --matcha-bg: #e5edd9;
+  --bad: #9b2c22;
+  --bad-bg: #f9e2dd;
   --shadow: 0 2px 10px rgb(74 44 20 / 0.14);
 }
 :root[data-theme="dark"] {
@@ -29,6 +31,8 @@
   --accent-ink: #2a1608;
   --matcha: #c0d5a2;
   --matcha-bg: #2c3823;
+  --bad: #f5b4a8;
+  --bad-bg: #43201b;
   --shadow: 0 2px 12px rgb(0 0 0 / 0.55);
 }
 
@@ -133,6 +137,33 @@
   fieldset .chip[aria-pressed="false"] {
     border-color: var(--line-strong);
     background: var(--bg);
+  }
+  /* A review's two sides: green for what was good, red for what could be better. */
+  .good {
+    --tone: var(--matcha);
+    --tone-bg: var(--matcha-bg);
+  }
+  .bad {
+    --tone: var(--bad);
+    --tone-bg: var(--bad-bg);
+  }
+  .verdict-title {
+    color: var(--tone);
+  }
+  .good .chip[aria-pressed="true"],
+  .bad .chip[aria-pressed="true"] {
+    border-color: var(--tone);
+    background: var(--tone-bg);
+    color: var(--tone);
+    box-shadow: inset 0 0 0 1px var(--tone);
+  }
+  .verdict {
+    margin-block: 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--tone);
+    border-radius: 1rem;
+    background: var(--tone-bg);
+    color: var(--tone);
   }
   /* Still scrolls; just no bar. */
   .no-scrollbar {

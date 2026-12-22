@@ -9,6 +9,9 @@ import type { ReviewResult } from "@/lib/review";
 import { slugify } from "@/lib/text";
 import { track } from "@/lib/track";
 
+/** Stable, so it runs only when the review step appears: brings it into view and announces it. */
+const focusOnMount = (el: HTMLElement | null) => el?.focus();
+
 const MESSAGES: Record<ReviewResult, string> = {
   ok: "Obrigado! Sua avaliação foi registrada.",
   duplicate: "Você já avaliou este café hoje.",
@@ -35,6 +38,7 @@ export function ReviewForm({
   const [result, setResult] = useState<ReviewResult | null>(null);
   const [sending, setSending] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [checking, setChecking] = useState(false);
 
   const full = liked.length + typed.length >= 5;
 
@@ -59,6 +63,11 @@ export function ReviewForm({
     // A name still in the box counts: people often skip "Adicionar".
     const items = draft.trim() ? addItem(draft) : { liked, typed };
     if (!items.liked.length && !items.typed.length) return setResult("invalid");
+    // First look over the picks, then send.
+    if (!checking) {
+      setResult(null);
+      return setChecking(true);
+    }
     setSending(true);
     const answer = await sendReview({
       placeId,
@@ -82,9 +91,57 @@ export function ReviewForm({
       </p>
     );
 
+  const labels = (slugs: string[]) => slugs.map((s) => tags.find((t) => t.slug === s)?.label ?? s);
+  const summary = (tone: "good" | "bad", title: string, items: string[]) => (
+    <section className={`verdict ${tone}`}>
+      <h3 className="font-semibold">{title}</h3>
+      {items.length ? (
+        <ul className="list-disc pl-5">
+          {items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      ) : (
+        <p>Nada marcado.</p>
+      )}
+    </section>
+  );
+
+  if (checking)
+    return (
+      <form onSubmit={submit}>
+        <h2 ref={focusOnMount} tabIndex={-1}>
+          Confira antes de enviar
+        </h2>
+        {summary("good", "✓ Você gostou", [...labels(liked), ...typed])}
+        {summary("bad", "✕ Pode melhorar", labels(improve))}
+        <Turnstile key={attempt} onToken={setToken} />
+        {result && <p role="alert">{MESSAGES[result]}</p>}
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            className="button"
+            disabled={sending}
+            onClick={() => {
+              setChecking(false);
+              setResult(null);
+              setToken("");
+            }}
+          >
+            Corrigir
+          </button>
+          <button type="submit" className="button primary" disabled={!token || sending}>
+            {sending ? "Enviando…" : "Enviar"}
+          </button>
+        </div>
+      </form>
+    );
+
   const group = (title: string, picked: string[], set: (v: string[]) => void, other: string[]) => (
-    <fieldset>
-      <legend className="mt-6 mb-3 font-display text-lg font-semibold">{title}</legend>
+    <fieldset className={set === setLiked ? "good" : "bad"}>
+      <legend className="verdict-title mt-6 mb-3 font-display text-lg font-semibold">
+        {set === setLiked ? "✓" : "✕"} {title}
+      </legend>
       <div className="flex flex-wrap gap-2">
         {tags.map((t) => {
           const on = picked.includes(t.slug);
@@ -111,7 +168,7 @@ export function ReviewForm({
   return (
     <form onSubmit={submit}>
       {group("O que você gostou?", liked, setLiked, improve)}
-      <div className="field">
+      <div className="field good">
         <label htmlFor="dish">Algo especial daqui?</label>
         {typed.length > 0 && (
           <div className="flex flex-wrap gap-2">
@@ -158,11 +215,10 @@ export function ReviewForm({
         <p className="text-sm font-normal text-muted">Nomes novos aparecem depois de revisados.</p>
       </div>
       {group("O que pode melhorar? (opcional)", improve, setImprove, liked)}
-      <Turnstile key={attempt} onToken={setToken} />
       {result && <p role="alert">{MESSAGES[result]}</p>}
       <p className="mt-4">
-        <button type="submit" className="button primary w-full" disabled={!token || sending}>
-          {sending ? "Enviando…" : "Enviar avaliação"}
+        <button type="submit" className="button primary w-full">
+          Revisar avaliação
         </button>
       </p>
     </form>

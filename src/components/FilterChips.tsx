@@ -24,12 +24,15 @@ export function FilterChips({
   selected,
   onChange,
   overCard,
+  children,
 }: {
   tags: Tag[];
   selected: string[];
   onChange: (next: string[]) => void;
   /** A café card covers the lower half of the screen: stay above it. */
   overCard: boolean;
+  /** Shown beside the button while the filters are closed. */
+  children?: React.ReactNode;
 }) {
   const [shown, setShown] = useState(false);
   const [all, setAll] = useState(false);
@@ -65,7 +68,7 @@ export function FilterChips({
   // The two keys matter: without them React hands the faded-out panel element to the button.
   if (!shown)
     return (
-      <div key="closed" className="flex w-full max-w-xl">
+      <div key="closed" className="flex w-full max-w-xl gap-2">
         <button
           type="button"
           className={`button pointer-events-auto !text-sm shadow-[var(--shadow)] ${
@@ -77,6 +80,7 @@ export function FilterChips({
           <FilterIcon size={18} />
           {count === 0 ? "O que você procura?" : `${count} ${count === 1 ? "filtro" : "filtros"}`}
         </button>
+        {children}
       </div>
     );
 

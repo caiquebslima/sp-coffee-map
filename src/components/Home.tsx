@@ -7,9 +7,17 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { FilterChips } from "@/components/FilterChips";
 import { FriendBanner } from "@/components/FriendBanner";
 import { FriendShare } from "@/components/FriendShare";
-import { BookmarkIcon, CloseIcon, CupIcon, PlusIcon, PeopleIcon } from "@/components/icons";
+import {
+  BookmarkIcon,
+  CloseIcon,
+  CupIcon,
+  PlusIcon,
+  SearchIcon,
+  PeopleIcon,
+} from "@/components/icons";
 import { ListsMenu } from "@/components/ListsMenu";
 import { PlaceSheet } from "@/components/PlaceSheet";
+import { SearchPlaces } from "@/components/SearchPlaces";
 import { SuggestPlace } from "@/components/SuggestPlace";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { filterPlaces } from "@/lib/filter";
@@ -30,7 +38,7 @@ export function Home({ places, tags, dishes }: { places: Place[]; tags: Tag[]; d
   const [mapFailed, setMapFailed] = useState(false);
   const [lists] = useLists();
   const [list, setList] = useState<string | null>(null);
-  const [panel, setPanel] = useState<"lists" | "friend" | "suggest" | null>(null);
+  const [panel, setPanel] = useState<"lists" | "friend" | "suggest" | "search" | null>(null);
   const [friend, setFriend] = useState<Friend | null>(null);
   const [me, setMe] = useState<Point | null>(null);
   const visible = useMemo(() => {
@@ -132,6 +140,30 @@ export function Home({ places, tags, dishes }: { places: Place[]; tags: Tag[]; d
             selected={chips}
             onChange={setChips}
             overCard={Boolean(selected)}
+          >
+            <button
+              type="button"
+              className="icon-button pointer-events-auto border border-line bg-surface shadow-[var(--shadow)]"
+              aria-label="Buscar café pelo nome"
+              onClick={() => setPanel("search")}
+            >
+              <SearchIcon />
+            </button>
+          </FilterChips>
+        )}
+        {panel === "search" && (
+          <SearchPlaces
+            places={places}
+            onClose={() => setPanel(null)}
+            onSelect={(slug) => {
+              setPanel(null);
+              // A searched café must show even if the filters or a list would hide it.
+              if (!visible.some((p) => p.slug === slug)) {
+                setChips([]);
+                setList(null);
+              }
+              select(slug);
+            }}
           />
         )}
         {panel === "friend" && <FriendShare />}
