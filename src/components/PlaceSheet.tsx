@@ -70,6 +70,8 @@ export function PlaceSheet({
     <Drawer.Root
       open
       modal={false}
+      // vaul's own keyboard handling loses track after the first time and leaves inputs unreachable.
+      repositionInputs={false}
       snapPoints={[PEEK, EXPANDED]}
       activeSnapPoint={snap}
       setActiveSnapPoint={setSnap}

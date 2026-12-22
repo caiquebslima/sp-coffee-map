@@ -192,7 +192,9 @@ export function ReviewForm({
             className="min-w-0 flex-1"
             list="dishes"
             maxLength={40}
-            placeholder="Ex.: pão na chapa"
+            placeholder={
+              full || typed.length >= 3 ? "Limite de itens atingido" : "Ex.: pão na chapa"
+            }
             enterKeyHint="done"
             disabled={full || typed.length >= 3}
             value={draft}
