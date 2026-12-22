@@ -4,11 +4,15 @@ Status: MVP built, 2026-12-22. Where the MVP differs from the rest of this draft
 
 ## MVP (built)
 
-- Map of the published places, filter chips, place sheet, tap-only reviews, admin page (add, edit, publish, close, hand badges, delete reviews). No photos, menu, prices, suggestions, merging, Tô com sorte, Agora, similar places or open search yet.
+- Map of the published places, filter chips, place sheet, tap-only reviews, admin page (add, edit, publish, close, hand badges, delete reviews). No photos, menu, prices, corrections, merging, Tô com sorte, Agora, similar places or open search yet.
 - Seed list: 108 locations in `data/cafes-seed.csv`; places without address or coordinates start as drafts.
-- One tag list (a new tag is a database row): `Bom matcha`, `Chai da casa`, `Latte`, `Cappuccino`, `Coado`, `Doces`, `Preço bom`, `Wifi`, `Tomadas`, `Refil de café`, `Lugar tranquilo`, `Arquitetura bonita`, `Baristas amigáveis`.
-- Review: "O que você gostou?" (1 to 5) and "O que pode melhorar?" (optional, up to 5).
+- One tag list (a new tag is a database row): `Matcha`, `Chai`, `Latte`, `Cappuccino`, `Coado`, `Doces`, `Preço bom`, `Wifi`, `Tomadas`, `Refil de café`, `Lugar tranquilo`, `Arquitetura bonita`, `Baristas amigáveis`, `Ir sozinho`, `Grupo pequeno (2–4)`, `Grupo grande (5+)`, `Menu enxuto`, `Variedade de opções`.
+- Review: "O que você gostou?" (1 to 5) and "O que pode melhorar?" (optional, up to 5). Up to 3 of the liked items can be typed ("Tuna melt"); a new name is hidden until approved in `/admin`, then suggested while others type and shown on the place as "Peça aqui".
 - A badge (or "pode melhorar" item) appears after reviews from 3 different networks on 3 different days pick it, or when set by hand.
+- Suggest a café: name and address from the "+" in the title bar; an admin creates or discards it in `/admin`.
+- Lists: "Quero ir", named lists and "Já fui", kept on the device (no accounts). "Já fui" never removes a café from a list.
+- Meet a friend: the link carries the sender's location (about 100 m) and name after `#`; the friend sees them on the map and can get cafés between the two.
+- "Em alta": more than 5 reviews in the last 3 days. A "new" badge, live friend locations, public revisit counts and accounts are later.
 - Privacy: no IP is stored. A review keeps a keyed hash of network plus place; the hourly-limit hash is deleted after 24 h (48 h at most).
 
 ## Goal
@@ -22,7 +26,7 @@ Not in the first version: accounts, free-text reviews, typed full menus, other c
 ```
 ┌──────────────────────────┐
 │ [🔍 o que você quer?   ] │
-│ [Bom matcha][Chai da casa›│
+│ [Matcha][Chai›│
 │     MAP with pins        │
 │                          │
 │          [Tô com sorte ☕]│
@@ -32,7 +36,7 @@ Not in the first version: accounts, free-text reviews, typed full menus, other c
 ```
 
 - **Mapa:** tapping a pin opens the place sheet (below).
-- **Filtros:** one scrollable row of chips over the map, like Google Maps: `Bom matcha`, `Chai da casa` (own recipe), `Doces`, `Latte`, `Cappuccino`, `Coado`, then how the place is (the characteristics below). Tap to turn on or off; the pins update at once. Picking several shows places that have all of them, ranked by votes. When none match, say so and offer to remove the last chip.
+- **Filtros:** one scrollable row of chips over the map, like Google Maps: `Matcha`, `Chai` (own recipe), `Doces`, `Latte`, `Cappuccino`, `Coado`, then how the place is (the characteristics below). Tap to turn on or off; the pins update at once. Picking several shows places that have all of them, ranked by votes. When none match, say so and offer to remove the last chip.
 - **Busca aberta:** a box above the chips for open wording (see Open search).
 - **Tô com sorte:** a random, well-rated place within 1, 2 or 5 km. The location stays on the phone. If nothing is in range, offer a wider radius.
 - **Agora:** latest reviews, newest first.

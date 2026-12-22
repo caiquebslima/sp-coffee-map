@@ -1,13 +1,49 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { Home } from "@/components/Home";
 import { getMapData } from "@/lib/places";
+import { previewFor } from "@/lib/preview";
+
+/** A link to one café (?cafe=) gets that café's title, text and picture. */
+export async function generateMetadata({ searchParams }: PageProps<"/">): Promise<Metadata> {
+  const { cafe } = await searchParams;
+  if (!cafe) return {};
+  const { places, tags } = await getMapData();
+  const place = places.find((p) => p.slug === cafe);
+  if (!place) return {};
+  const { title, description } = previewFor(place, tags);
+  return {
+    title: `${title} | Bora um Café?`,
+    description,
+    openGraph: {
+      title,
+      description,
+      siteName: "Bora um Café?",
+      locale: "pt_BR",
+      type: "website",
+      images: [{ url: `/og/${place.slug}`, width: 1200, height: 630, alt: title }],
+    },
+  };
+}
+
+/** Tells Next the metadata above is meant to wait for the request; the page itself stays prebuilt. */
+async function PerRequest() {
+  await connection();
+  return null;
+}
 
 export default async function Page() {
   const data = await getMapData();
   return (
-    // Home reads ?cafe= from the address, which needs a Suspense boundary to prerender.
-    <Suspense fallback={<p className="p-4">Carregando o mapa…</p>}>
-      <Home {...data} />
-    </Suspense>
+    <>
+      {/* Home reads ?cafe= from the address, which needs a Suspense boundary to prerender. */}
+      <Suspense fallback={<p className="p-4 text-muted">Carregando o mapa…</p>}>
+        <Home {...data} />
+      </Suspense>
+      <Suspense>
+        <PerRequest />
+      </Suspense>
+    </>
   );
 }

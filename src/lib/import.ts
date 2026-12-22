@@ -39,7 +39,9 @@ export async function importPlaces(db: SupabaseClient<Database>, csv: CsvRow[]) 
     name,
     franchise,
   }));
-  const saved = await db.from("brands").upsert(brands, { onConflict: "name", ignoreDuplicates: true });
+  const saved = await db
+    .from("brands")
+    .upsert(brands, { onConflict: "name", ignoreDuplicates: true });
   if (saved.error) throw new Error(saved.error.message);
 
   const ids = new Map(

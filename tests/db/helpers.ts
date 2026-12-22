@@ -18,6 +18,8 @@ export async function resetTables() {
   const db = service();
   ok(await db.from("reviews").delete().gt("id", 0));
   ok(await db.from("submission_log").delete().gt("id", 0));
+  ok(await db.from("tags").delete().eq("kind", "prato"));
+  ok(await db.from("place_suggestions").delete().gt("id", 0));
   ok(await db.from("places").delete().neq("slug", ""));
   ok(await db.from("brands").delete().neq("name", ""));
   ok(await db.from("admins").delete().neq("email", ""));
@@ -25,16 +27,17 @@ export async function resetTables() {
 
 let n = 0;
 export async function insertPlace() {
-  n++;
+  // Taken before any await: tests call this in parallel.
+  const id = `${++n}-${Date.now()}`;
   const db = service();
-  const name = `Café ${n}-${Date.now()}`;
+  const name = `Café ${id}`;
   const brand = ok(await db.from("brands").insert({ name }).select().single());
   return ok(
     await db
       .from("places")
       .insert({
         brand_id: brand.id,
-        slug: `cafe-${n}-${Date.now()}`,
+        slug: `cafe-${id}`,
         address: "Rua A, 1",
         lat: -23.5,
         lng: -46.6,

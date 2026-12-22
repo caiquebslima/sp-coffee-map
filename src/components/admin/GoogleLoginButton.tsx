@@ -8,7 +8,9 @@ export function GoogleLoginButton() {
   async function login() {
     const { error } = await createBrowserClient().auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=/admin` },
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?next=/admin`,
+      },
     });
     if (error) setError("Não deu para abrir o login do Google. Tente de novo.");
   }

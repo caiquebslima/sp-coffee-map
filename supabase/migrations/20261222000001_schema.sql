@@ -1,4 +1,4 @@
--- Tables, access rules and grants. Cloud projects grant nothing by default: every grant is explicit.
+-- Tables, access rules and grants. Every grant is explicit.
 
 create table public.brands (
   id uuid primary key default gen_random_uuid(),
@@ -144,6 +144,11 @@ create policy "admins delete reviews" on public.reviews for delete to authentica
   using (public.is_admin());
 create policy "admins read review tags" on public.review_tags for select to authenticated
   using (public.is_admin());
+
+-- Some setups (the local stack, older cloud projects) grant visitors everything on new tables.
+-- Take it all back, now and for later migrations, so only the grants below apply everywhere.
+revoke all on all tables in schema public from anon, authenticated;
+alter default privileges in schema public revoke all on tables from anon, authenticated;
 
 grant select on public.brands, public.places, public.tags, public.place_tags to anon, authenticated;
 grant insert, update on public.brands, public.places to authenticated;

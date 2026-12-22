@@ -1,20 +1,48 @@
 import { createHmac } from "node:crypto";
 import { z } from "zod";
 import { networkOf } from "@/lib/net";
+import { slugify } from "@/lib/text";
 
 const tags = z.array(z.string().max(40)).max(5);
+/** A typed item: words only (no links or markup), tidied up. */
+export const dishName = z
+  .string()
+  .transform((s) => s.trim().replace(/\s+/g, " "))
+  .pipe(
+    z
+      .string()
+      .min(2)
+      .max(40)
+      .regex(/^[\p{L}\p{N} '&-]+$/u),
+  )
+  .refine((s) => slugify(s) !== "")
+  .transform((s) => s.charAt(0).toUpperCase() + s.slice(1));
+
 const schema = z
   .object({
     placeId: z.uuid(),
-    liked: tags.min(1),
+    liked: tags,
     improve: tags,
+    dishes: z.array(dishName).max(3).default([]),
     token: z.string().max(4096),
   })
-  .refine((r) => new Set([...r.liked, ...r.improve]).size === r.liked.length + r.improve.length);
+  .transform((r) => {
+    // One per name; a name that is already a picked chip is that chip.
+    const byName = new Map<string, string>();
+    for (const label of r.dishes) {
+      const slug = slugify(label);
+      if (!r.liked.includes(slug) && !byName.has(slug)) byName.set(slug, label);
+    }
+    return { ...r, dishes: [...byName].map(([slug, label]) => ({ slug, label })) };
+  })
+  .refine((r) => {
+    const liked = r.liked.length + r.dishes.length;
+    const all = [...r.liked, ...r.improve, ...r.dishes.map((d) => d.slug)];
+    return liked >= 1 && liked <= 5 && new Set(all).size === all.length;
+  });
 
 export type ReviewInput = z.input<typeof schema>;
-export type ReviewResult =
-  "ok" | "duplicate" | "rate_limited" | "invalid" | "captcha" | "error";
+export type ReviewResult = "ok" | "duplicate" | "rate_limited" | "invalid" | "captcha" | "error";
 
 type SaveArgs = {
   p_place: string;
@@ -22,6 +50,7 @@ type SaveArgs = {
   p_net_hash: string;
   p_liked: string[];
   p_improve: string[];
+  p_dishes: { slug: string; label: string }[];
 };
 
 export type ReviewContext = {
@@ -34,7 +63,7 @@ export type ReviewContext = {
 export async function handleReview(input: unknown, ctx: ReviewContext): Promise<ReviewResult> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return "invalid";
-  const { placeId, liked, improve, token } = parsed.data;
+  const { placeId, liked, improve, dishes, token } = parsed.data;
   if (!ctx.secret) return "error";
   if (!(await ctx.verify(token, ctx.ip).catch(() => false))) return "captcha";
 
@@ -46,6 +75,7 @@ export async function handleReview(input: unknown, ctx: ReviewContext): Promise<
     p_net_hash: hash(`net:${network}`),
     p_liked: liked,
     p_improve: improve,
+    p_dishes: dishes,
   });
   if (error || !data) return "error";
   return data as ReviewResult;

@@ -1,73 +1,88 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
-import Script from "next/script";
+import { useState } from "react";
 import { sendReview } from "@/app/review/actions";
+import { CloseIcon } from "@/components/icons";
+import { Turnstile } from "@/components/Turnstile";
 import type { Tag } from "@/lib/places";
 import type { ReviewResult } from "@/lib/review";
-
-declare global {
-  interface Window {
-    turnstile?: {
-      render: (el: HTMLElement, options: Record<string, unknown>) => string;
-      reset: (id: string) => void;
-    };
-  }
-}
+import { slugify } from "@/lib/text";
 
 const MESSAGES: Record<ReviewResult, string> = {
   ok: "Obrigado! Sua avaliação foi registrada.",
   duplicate: "Você já avaliou este café hoje.",
   rate_limited: "Muitas avaliações seguidas. Espere um pouco.",
-  invalid: "Escolha de 1 a 5 itens do que você gostou.",
+  invalid: "Escolha de 1 a 5 itens do que você gostou. Nomes novos: só palavras, até 40 letras.",
   captcha: "Não deu para confirmar que você não é um robô. Tente de novo.",
   error: "Não deu para salvar agora. Tente mais tarde.",
 };
 
-export function ReviewForm({ placeId, tags }: { placeId: string; tags: Tag[] }) {
+export function ReviewForm({
+  placeId,
+  tags,
+  dishes,
+}: {
+  placeId: string;
+  tags: Tag[];
+  dishes: Tag[];
+}) {
+  const [typed, setTyped] = useState<string[]>([]);
+  const [draft, setDraft] = useState("");
   const [liked, setLiked] = useState<string[]>([]);
   const [improve, setImprove] = useState<string[]>([]);
   const [token, setToken] = useState("");
   const [result, setResult] = useState<ReviewResult | null>(null);
-  const [widgetFailed, setWidgetFailed] = useState(false);
   const [sending, setSending] = useState(false);
-  const widget = useRef<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
-  const mount = useCallback((el: HTMLDivElement | null) => {
-    if (!el || widget.current || !window.turnstile) return;
-    widget.current = window.turnstile.render(el, {
-      sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
-      callback: setToken,
-      "expired-callback": () => setToken(""),
-      "error-callback": () => setWidgetFailed(true),
-    });
-  }, []);
-  const [ready, setReady] = useState(false);
+  const full = liked.length + typed.length >= 5;
+
+  /** Puts a typed name among the picks and returns them. A name that is a chip picks the chip. */
+  function addItem(name: string) {
+    const label = name.trim().replace(/\s+/g, " ");
+    const slug = slugify(label);
+    const next = { liked, typed };
+    const known = [...liked, ...improve, ...typed.map(slugify)];
+    if (!slug || full || known.includes(slug)) return next;
+    if (tags.some((t) => t.slug === slug || slugify(t.label) === slug))
+      next.liked = [...liked, tags.find((t) => t.slug === slug || slugify(t.label) === slug)!.slug];
+    else if (typed.length < 3) next.typed = [...typed, label];
+    setLiked(next.liked);
+    setTyped(next.typed);
+    setDraft("");
+    return next;
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!liked.length) return setResult("invalid");
+    // A name still in the box counts: people often skip "Adicionar".
+    const items = draft.trim() ? addItem(draft) : { liked, typed };
+    if (!items.liked.length && !items.typed.length) return setResult("invalid");
     setSending(true);
-    const answer = await sendReview({ placeId, liked, improve, token }).catch(
-      () => "error" as const,
-    );
+    const answer = await sendReview({
+      placeId,
+      liked: items.liked,
+      improve,
+      dishes: items.typed,
+      token,
+    }).catch(() => "error" as const);
     setResult(answer);
     setSending(false);
     // A token works once.
     setToken("");
-    if (widget.current) window.turnstile?.reset(widget.current);
+    setAttempt((n) => n + 1);
   }
 
-  if (result === "ok") return <p role="status">{MESSAGES.ok}</p>;
+  if (result === "ok")
+    return (
+      <p role="status" className="badge mt-6 !rounded-2xl !py-3">
+        {MESSAGES.ok}
+      </p>
+    );
 
-  const group = (
-    title: string,
-    picked: string[],
-    set: (v: string[]) => void,
-    other: string[],
-  ) => (
+  const group = (title: string, picked: string[], set: (v: string[]) => void, other: string[]) => (
     <fieldset>
-      <legend className="mt-4 mb-2 font-bold">{title}</legend>
+      <legend className="mt-6 mb-3 font-display text-lg font-semibold">{title}</legend>
       <div className="flex flex-wrap gap-2">
         {tags.map((t) => {
           const on = picked.includes(t.slug);
@@ -77,7 +92,9 @@ export function ReviewForm({ placeId, tags }: { placeId: string; tags: Tag[] }) 
               type="button"
               className="chip"
               aria-pressed={on}
-              disabled={!on && (picked.length >= 5 || other.includes(t.slug))}
+              disabled={
+                !on && ((set === setLiked ? full : picked.length >= 5) || other.includes(t.slug))
+              }
               style={{ opacity: !on && other.includes(t.slug) ? 0.4 : 1 }}
               onClick={() => set(on ? picked.filter((s) => s !== t.slug) : [...picked, t.slug])}
             >
@@ -91,20 +108,58 @@ export function ReviewForm({ placeId, tags }: { placeId: string; tags: Tag[] }) 
 
   return (
     <form onSubmit={submit}>
-      <Script
-        src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-        onReady={() => setReady(true)}
-        onError={() => setWidgetFailed(true)}
-      />
       {group("O que você gostou?", liked, setLiked, improve)}
+      <div className="field">
+        <label htmlFor="dish">Algo especial daqui?</label>
+        {typed.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {typed.map((name) => (
+              <button
+                key={name}
+                type="button"
+                className="chip"
+                aria-pressed
+                aria-label={`Tirar ${name}`}
+                onClick={() => setTyped(typed.filter((n) => n !== name))}
+              >
+                {name} <CloseIcon size={16} />
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="flex gap-2">
+          <input
+            id="dish"
+            className="min-w-0 flex-1"
+            list="dishes"
+            maxLength={40}
+            placeholder="Ex.: pão na chapa"
+            enterKeyHint="done"
+            disabled={full || typed.length >= 3}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              addItem(draft);
+            }}
+          />
+          <button type="button" className="button" onClick={() => addItem(draft)}>
+            Adicionar
+          </button>
+        </div>
+        <datalist id="dishes">
+          {dishes.map((d) => (
+            <option key={d.slug} value={d.label} />
+          ))}
+        </datalist>
+        <p className="text-sm font-normal text-muted">Nomes novos aparecem depois de revisados.</p>
+      </div>
       {group("O que pode melhorar? (opcional)", improve, setImprove, liked)}
-      {ready && <div ref={mount} className="my-3" />}
-      {widgetFailed && (
-        <p role="alert">A verificação não carregou. Desative bloqueadores e recarregue a página.</p>
-      )}
+      <Turnstile key={attempt} onToken={setToken} />
       {result && <p role="alert">{MESSAGES[result]}</p>}
-      <p className="mt-3">
-        <button type="submit" className="button primary" disabled={!token || sending}>
+      <p className="mt-4">
+        <button type="submit" className="button primary w-full" disabled={!token || sending}>
           {sending ? "Enviando…" : "Enviar avaliação"}
         </button>
       </p>

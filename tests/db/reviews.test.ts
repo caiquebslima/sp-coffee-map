@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { anon, insertPlace, ok, resetTables, service } from "./helpers";
 
-const save = async (place: string, hash: string, net: string, liked = ["matcha"], improve: string[] = []) =>
+const save = async (
+  place: string,
+  hash: string,
+  net: string,
+  liked = ["matcha"],
+  improve: string[] = [],
+) =>
   ok(
     await service().rpc("save_review", {
       p_place: place,
@@ -56,10 +62,25 @@ describe("badges", () => {
     const [one, sameDay, good] = [await insertPlace(), await insertPlace(), await insertPlace()];
     for (const d of ["01", "02", "03"]) await past(one.id, "a", `2026-01-${d}`);
     for (const h of ["a", "b", "c"]) await past(sameDay.id, h, "2026-01-01");
-    for (const [h, d] of [["a", "01"], ["b", "02"], ["c", "03"]])
+    for (const [h, d] of [
+      ["a", "01"],
+      ["b", "02"],
+      ["c", "03"],
+    ])
       await past(good.id, h, `2026-01-${d}`);
     expect((await badges(one.id)).badges).toEqual([]);
     expect((await badges(sameDay.id)).badges).toEqual([]);
     expect(await badges(good.id)).toMatchObject({ badges: ["wifi"], liked_counts: { wifi: 3 } });
+  });
+});
+
+describe("review totals", () => {
+  it("counts every review, readable by visitors", async () => {
+    const place = await insertPlace();
+    await past(place.id, "a", "2026-01-01");
+    await past(place.id, "a", "2026-01-02");
+    expect(ok(await anon().rpc("review_counts"))).toEqual([
+      { place_id: place.id, reviews: 2, recent: 2 },
+    ]);
   });
 });

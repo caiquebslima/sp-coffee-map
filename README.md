@@ -23,9 +23,11 @@ For Turnstile locally, use Cloudflare's test keys: site key `1x00000000000000000
 
 ## Put it online (once)
 
+Step by step, with every command: [DEPLOY.md](DEPLOY.md).
+
 1. Create a Supabase project, a Turnstile widget, and a GitHub repository.
-2. In Supabase, enable Google sign-in and add `https://<site>/auth/callback` to the redirect URLs.
-3. `npx supabase login`, `npx supabase link --project-ref <ref>`, `npx supabase db push`.
+2. In Supabase, enable Google sign-in and add `https://<site>/auth/callback**` to the redirect URLs.
+3. `npx supabase login`, `npx supabase link --project-ref <ref>`, `npx supabase db push --remote`.
 4. In the SQL editor: `insert into admins (email) values ('you@example.com');` (lowercase).
 5. Connect the repository to Vercel and set every variable of `.env.example` there.
 6. Put the same values in `.env.prod`, then `ENV_FILE=.env.prod npx tsx scripts/import-cafes.ts`.

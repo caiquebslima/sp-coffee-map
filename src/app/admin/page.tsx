@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/auth/admin";
 import { fetchAll } from "@/lib/paging";
 import { createServerClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/text";
-import { deleteReview, signOut } from "./actions";
+import { decideDish, deleteReview, discardSuggestion, signOut } from "./actions";
 
 const STATUS = { draft: "Rascunho", published: "Publicado", closed: "Fechado" } as const;
 
@@ -15,16 +15,17 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
   const [q, editing, reviewsOf] = [one("q"), one("editar"), one("avaliacoes")];
   const db = await createServerClient();
 
-  const places = await fetchAll((a, b) =>
+  const rows = await fetchAll((a, b) =>
     db.from("places").select("*, brands(name, franchise)").order("id").range(a, b),
   );
+  // The generated types say `string`; a database check allows only these three.
+  const places = rows.map((p) => ({ ...p, status: p.status as keyof typeof STATUS }));
   const order = { draft: 0, published: 1, closed: 2 };
   places.sort(
     (a, b) =>
       order[a.status] - order[b.status] || a.brands!.name.localeCompare(b.brands!.name, "pt-BR"),
   );
-  const name = (p: (typeof places)[number]) =>
-    `${p.brands!.name}${p.unit ? ` · ${p.unit}` : ""}`;
+  const name = (p: (typeof places)[number]) => `${p.brands!.name}${p.unit ? ` · ${p.unit}` : ""}`;
   const noPin = (p: (typeof places)[number]) => p.lat === null || p.lng === null;
   const term = slugify(q);
   const listed = places.filter((p) =>
@@ -49,14 +50,29 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
   if (editing) {
     const place = places.find((p) => p.id === editing);
     const [tags, chosen] = await Promise.all([
-      db.from("tags").select("id, label").eq("active", true).order("position"),
+      db.from("tags").select("id, label").eq("active", true).neq("kind", "prato").order("position"),
       place
         ? db.from("place_tags").select("tag_id").eq("place_id", place.id)
         : Promise.resolve({ data: [], error: null }),
     ]);
     if (tags.error || chosen.error) throw new Error("Não deu para ler os destaques.");
     const on = new Set(chosen.data.map((t) => t.tag_id));
-    const field = (label: string, input: string, value: string | null | undefined, hint?: string) => (
+    // A new café opened from a suggestion starts with its name and address.
+    const suggestion = one("sugestao")
+      ? (
+          await db
+            .from("place_suggestions")
+            .select("*")
+            .eq("id", Number(one("sugestao")))
+            .single()
+        ).data
+      : null;
+    const field = (
+      label: string,
+      input: string,
+      value: string | null | undefined,
+      hint?: string,
+    ) => (
       <label className="field">
         {label}
         <input name={input} defaultValue={value ?? ""} placeholder={hint} />
@@ -69,9 +85,15 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
         {place && <p className="text-sm">Endereço no site: ?cafe={place.slug}</p>}
         <PlaceForm>
           <input type="hidden" name="id" value={place?.id ?? ""} />
+          <input type="hidden" name="suggestion" value={suggestion?.id ?? ""} />
           <label className="field">
             Marca (escolha uma ou escreva uma nova)
-            <input name="brand" required list="brands" defaultValue={place?.brands!.name} />
+            <input
+              name="brand"
+              required
+              list="brands"
+              defaultValue={place?.brands!.name ?? suggestion?.name}
+            />
           </label>
           <datalist id="brands">
             {[...new Set(places.map((p) => p.brands!.name))].sort().map((b) => (
@@ -87,7 +109,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
             Franquia (vale para a marca toda)
           </label>
           {field("Unidade", "unit", place?.unit)}
-          {field("Endereço", "address", place?.address)}
+          {field("Endereço", "address", place?.address ?? suggestion?.address)}
           {field("Bairro", "neighborhood", place?.neighborhood)}
           {field(
             "Coordenadas (botão direito no Google Maps e clique nos números)",
@@ -138,6 +160,16 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
   const reviews = await query;
   if (reviews.error) throw new Error(reviews.error.message);
   const byId = new Map(places.map((p) => [p.id, p]));
+  const pending = await db
+    .from("tags")
+    .select("id, label")
+    .eq("kind", "prato")
+    .eq("active", false)
+    .eq("rejected", false)
+    .order("id");
+  if (pending.error) throw new Error(pending.error.message);
+  const suggested = await db.from("place_suggestions").select("*").order("id");
+  if (suggested.error) throw new Error(suggested.error.message);
   const date = new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short",
     timeStyle: "short",
@@ -161,6 +193,61 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
           Novo café
         </Link>
       </p>
+
+      {suggested.data.length > 0 && (
+        <>
+          <h2>Cafés sugeridos ({suggested.data.length})</h2>
+          <ul>
+            {suggested.data.map((s) => (
+              <li key={s.id} className="py-2">
+                <strong>{s.name}</strong>
+                <br />
+                <span className="text-sm">{s.address}</span>
+                <span className="mt-1 flex gap-2">
+                  <Link href={`/admin?editar=novo&sugestao=${s.id}`} className="button primary">
+                    Criar café
+                  </Link>
+                  <form action={discardSuggestion}>
+                    <input type="hidden" name="id" value={s.id} />
+                    <button type="submit" className="button">
+                      Descartar
+                    </button>
+                  </form>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {params.nome && <p role="alert">Nome inválido: use só palavras, até 40 letras.</p>}
+      {pending.data.length > 0 && (
+        <>
+          <h2>Itens novos para aprovar ({pending.data.length})</h2>
+          <ul>
+            {pending.data.map((t) => (
+              <li key={t.id}>
+                <form action={decideDish} className="field">
+                  <input type="hidden" name="id" value={t.id} />
+                  <input name="label" defaultValue={t.label} maxLength={40} aria-label="Nome" />
+                  <span className="flex gap-2">
+                    <button
+                      type="submit"
+                      name="decision"
+                      value="approve"
+                      className="button primary"
+                    >
+                      Aprovar
+                    </button>
+                    <button type="submit" name="decision" value="reject" className="button">
+                      Rejeitar
+                    </button>
+                  </span>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       {offMap.length > 0 && !q && (
         <details>
@@ -207,7 +294,12 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
 
       <h2>Cafés ({listed.length})</h2>
       <form className="field">
-        <input name="q" defaultValue={q} placeholder="Buscar (ou “sem coordenadas”)" aria-label="Buscar" />
+        <input
+          name="q"
+          defaultValue={q}
+          placeholder="Buscar (ou “sem coordenadas”)"
+          aria-label="Buscar"
+        />
       </form>
       <ul>{listed.map(row)}</ul>
     </>

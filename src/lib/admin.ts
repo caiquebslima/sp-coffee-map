@@ -76,7 +76,11 @@ export async function savePlace(
       `${slugify(brand)} ${row.unit ?? ""}`,
       new Set(slugs.map((p) => p.slug)),
     );
-    const made = await db.from("places").insert({ ...row, slug }).select("id").single();
+    const made = await db
+      .from("places")
+      .insert({ ...row, slug })
+      .select("id")
+      .single();
     if (made.error) return made.error.message;
     placeId = made.data.id;
   }

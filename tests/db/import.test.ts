@@ -4,8 +4,13 @@ import { applyLocations } from "@/lib/locations";
 import { ok, resetTables, service } from "./helpers";
 
 const row = {
-  marca: "Brim", unidade: "", endereco: "Av. São Luís, 84", lat: "", lng: "",
-  instagram: "", franquia: "nao",
+  marca: "Brim",
+  unidade: "",
+  endereco: "Av. São Luís, 84",
+  lat: "",
+  lng: "",
+  instagram: "",
+  franquia: "nao",
 };
 beforeEach(resetTables);
 
@@ -15,7 +20,9 @@ describe("import and bulk coordinates", () => {
     await importPlaces(db, [row]);
     ok(await db.from("places").update({ address: "Outra, 1" }).eq("slug", "brim"));
     expect(await importPlaces(db, [row])).toEqual([]);
-    expect(ok(await db.from("places").select("address")).map((p) => p.address)).toEqual(["Outra, 1"]);
+    expect(ok(await db.from("places").select("address")).map((p) => p.address)).toEqual([
+      "Outra, 1",
+    ]);
   });
 
   it("fills only empty fields unless told to overwrite", async () => {

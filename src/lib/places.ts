@@ -1,6 +1,7 @@
 // The one way pages read public places: new features add fields here.
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { isHot } from "@/lib/filter";
 import { fetchAll } from "@/lib/paging";
 import { createPublicClient } from "@/lib/supabase/server";
 
@@ -19,15 +20,22 @@ export type Place = {
   lng: number;
   badges: string[];
   improve: string[];
+  /** Approved typed items liked here, most picked first. */
+  dishes: string[];
+  /** Total reviews. */
+  reviews: number;
+  hot: boolean;
+  /** Tag slug -> how many people liked it here. */
+  likes: Record<string, number>;
 };
 export type Tag = { slug: string; label: string };
 
-export async function getMapData(): Promise<{ places: Place[]; tags: Tag[] }> {
+export async function getMapData(): Promise<{ places: Place[]; tags: Tag[]; dishes: Tag[] }> {
   "use cache";
   cacheLife("daily");
   cacheTag("content");
   const db = createPublicClient();
-  const [rows, badges, tags] = await Promise.all([
+  const [rows, badges, totals, tags] = await Promise.all([
     fetchAll((a, b) =>
       db
         .from("places")
@@ -39,10 +47,21 @@ export async function getMapData(): Promise<{ places: Place[]; tags: Tag[] }> {
         .range(a, b),
     ),
     fetchAll((a, b) => db.rpc("place_badges").range(a, b)),
-    db.from("tags").select("slug, label").eq("active", true).order("position"),
+    fetchAll((a, b) => db.rpc("review_counts").range(a, b)),
+    db.from("tags").select("slug, label, kind").eq("active", true).order("position").order("label"),
   ]);
   if (tags.error) throw new Error(tags.error.message);
   const byPlace = new Map(badges.map((b) => [b.place_id, b]));
+  const total = new Map(totals.map((t) => [t.place_id, t]));
+  const chips = tags.data.filter((t) => t.kind !== "prato");
+  const dishes = tags.data.filter((t) => t.kind === "prato");
+  const isDish = new Set(dishes.map((d) => d.slug));
+  const notDish = (slug: string) => !isDish.has(slug);
+  const likedDishes = (counts: unknown) =>
+    Object.entries((counts ?? {}) as Record<string, number>)
+      .filter(([slug]) => isDish.has(slug))
+      .sort((a, b) => b[1] - a[1])
+      .map(([slug]) => slug);
   const places = rows.map((r) => ({
     id: r.id,
     slug: r.slug,
@@ -57,9 +76,13 @@ export async function getMapData(): Promise<{ places: Place[]; tags: Tag[] }> {
     neighborhood: r.neighborhood,
     instagram: r.instagram,
     mapsUrl: r.maps_url,
-    badges: byPlace.get(r.id)?.badges ?? [],
-    improve: byPlace.get(r.id)?.improve ?? [],
+    badges: (byPlace.get(r.id)?.badges ?? []).filter(notDish),
+    improve: (byPlace.get(r.id)?.improve ?? []).filter(notDish),
+    dishes: likedDishes(byPlace.get(r.id)?.liked_counts),
+    reviews: total.get(r.id)?.reviews ?? 0,
+    hot: isHot(total.get(r.id)?.recent ?? 0),
+    likes: (byPlace.get(r.id)?.liked_counts ?? {}) as Record<string, number>,
   }));
   places.sort((a, b) => a.brand.localeCompare(b.brand, "pt-BR"));
-  return { places, tags: tags.data };
+  return { places, tags: chips, dishes };
 }

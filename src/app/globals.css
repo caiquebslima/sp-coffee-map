@@ -1,62 +1,264 @@
 @import "tailwindcss";
 @import "maplibre-gl/dist/maplibre-gl.css";
 
+/* Coffee-house palette: oat milk and espresso, caramel to act, matcha for what's good.
+   data-theme is set before the first paint (see layout.tsx). */
 :root {
-  color-scheme: light dark;
-  --bg: light-dark(#fbf7f0, #1c1917);
-  --ink: light-dark(#1c1917, #f5f0e8);
-  --line: light-dark(#d6ccbc, #44403c);
-  --accent: light-dark(#8a4b23, #e0a877);
+  color-scheme: light;
+  --bg: #f7f1e8;
+  --surface: #fffcf7;
+  --ink: #2a1b12;
+  --muted: #715c4d;
+  --line: #e6d8c6;
+  --line-strong: #9a826c;
+  --accent: #9a471d;
+  --accent-ink: #fff8f0;
+  --matcha: #3f5a2c;
+  --matcha-bg: #e5edd9;
+  --shadow: 0 2px 10px rgb(74 44 20 / 0.14);
 }
-body {
-  background: var(--bg);
-  color: var(--ink);
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #18110d;
+  --surface: #241913;
+  --ink: #f3e8da;
+  --muted: #bca794;
+  --line: #3f2e23;
+  --line-strong: #86695a;
+  --accent: #e8a46a;
+  --accent-ink: #2a1608;
+  --matcha: #c0d5a2;
+  --matcha-bg: #2c3823;
+  --shadow: 0 2px 12px rgb(0 0 0 / 0.55);
 }
-a {
-  color: var(--accent);
-  text-decoration: underline;
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-title), Georgia, serif;
 }
-h1 {
-  font-size: 1.4rem;
-  font-weight: 700;
-  margin-block: 0.5rem;
+
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: 1.75rem;
+    margin-block: 0.75rem;
+  }
+  h2 {
+    font-size: 1.2rem;
+    margin-block: 1.5rem 0.6rem;
+  }
+  p,
+  li {
+    text-wrap: pretty;
+  }
+  a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  button,
+  select,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
-h2 {
-  font-weight: 700;
-  margin-block: 1.25rem 0.5rem;
+
+@layer components {
+  /* Touch targets of at least 44px. */
+  .chip,
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding-inline: 1rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color 0.15s,
+      transform 0.1s;
+  }
+  .button {
+    font-weight: 600;
+  }
+  .chip:active,
+  .button:active {
+    transform: scale(0.97);
+  }
+  .chip:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .chip[aria-pressed="true"],
+  .chip:has(input:checked),
+  .button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  /* Choices to pick from need a clear edge and their own fill to stand out from the card. */
+  fieldset .chip[aria-pressed="false"] {
+    border-color: var(--line-strong);
+    background: var(--bg);
+  }
+  /* Still scrolls; just no bar. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .button:disabled {
+    opacity: 0.5;
+  }
+  .badge {
+    display: inline-flex;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    background: var(--matcha-bg);
+    color: var(--matcha);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .badge.hot {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .tally {
+    display: inline-flex;
+    padding: 0.3rem 0.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .icon-button {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+  }
+  .icon-button:active {
+    background: var(--line);
+  }
+  .field {
+    display: grid;
+    gap: 0.3rem;
+    margin-block: 0.875rem;
+    font-weight: 600;
+  }
+  /* 16px or more, or iOS zooms in on focus. */
+  .field input,
+  .field select {
+    min-height: 48px;
+    padding-inline: 0.875rem;
+    border: 1px solid var(--line);
+    border-radius: 0.875rem;
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 400;
+    font-size: 1rem;
+  }
 }
-/* Touch targets of at least 44px. */
-.chip,
-.button {
-  display: inline-flex;
+
+/* The map's own buttons, in our colours. */
+.maplibregl-ctrl-group,
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  background: var(--surface) !important;
+  color: var(--muted);
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--muted);
+}
+.maplibregl-ctrl-group button {
+  width: 44px !important;
+  height: 44px !important;
+}
+:root[data-theme="dark"] .maplibregl-ctrl-group .maplibregl-ctrl-icon,
+:root[data-theme="dark"] .maplibregl-ctrl-attrib-button {
+  filter: invert(0.9) sepia(0.3);
+}
+.maplibregl-ctrl-bottom-right {
+  margin-bottom: env(safe-area-inset-bottom);
+}
+
+/* People on the map (a friend's link, and yourself once you share). */
+.person {
+  display: flex;
+  flex-direction: column-reverse;
   align-items: center;
-  min-height: 44px;
-  padding-inline: 0.9rem;
-  border: 1px solid var(--line);
+  gap: 4px;
+  pointer-events: none;
+}
+.person-icon {
+  display: block;
+  width: 52px;
+  height: 52px;
+  border: 4px solid var(--surface);
   border-radius: 999px;
-  background: var(--bg);
+  background: var(--matcha)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0z'/%3E%3C/svg%3E")
+    center / 28px no-repeat;
+  box-shadow: var(--shadow);
+}
+:root[data-theme="dark"] .person-icon {
+  background-color: #4f6b35;
+}
+.person.me .person-icon {
+  width: 32px;
+  height: 32px;
+  border-width: 3px;
+  background-color: var(--accent);
+  background-size: 18px;
+}
+.person-label {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface);
   color: var(--ink);
-  text-decoration: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  box-shadow: var(--shadow);
   white-space: nowrap;
 }
-.chip[aria-pressed="true"],
-.chip:has(input:checked),
-.button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--bg);
-}
-.field {
-  display: grid;
-  gap: 0.25rem;
-  margin-block: 0.75rem;
-}
-.field input,
-.field select {
-  min-height: 44px;
-  padding-inline: 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--bg);
-  color: var(--ink);
+
+/* vaul turns text selection off for mouse users; addresses and names should be copyable. Its drag
+   stops by itself while something is highlighted. */
+html [data-vaul-drawer] {
+  user-select: text;
 }

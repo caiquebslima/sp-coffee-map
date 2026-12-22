@@ -9,3 +9,5 @@
 *.tsbuildinfo
 next-env.d.ts
 .claude/
+supabase/.branches/
+supabase/.temp/

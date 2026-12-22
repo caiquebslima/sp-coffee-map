@@ -42,13 +42,24 @@ describe("admin form", () => {
   it("adds a café with its own slug and refuses publishing without a pin", async () => {
     const db = await signedIn("admin@example.com", true);
     const form = {
-      id: "", brand: "Novo Café", franchise: false, unit: "", neighborhood: "", address: "Rua C, 3",
-      instagram: "", maps_url: "", coordinates: "", status: "published", tags: [],
+      id: "",
+      brand: "Novo Café",
+      franchise: false,
+      unit: "",
+      neighborhood: "",
+      address: "Rua C, 3",
+      instagram: "",
+      maps_url: "",
+      coordinates: "",
+      status: "published",
+      tags: [],
     };
     expect(await savePlace(db, form)).toContain("coordenadas");
     expect(await savePlace(db, { ...form, status: "draft" })).toBeNull();
     expect(await savePlace(db, { ...form, brand: "Novo Cafe", status: "draft" })).toBeNull();
-    const rows = ok(await service().from("places").select("slug").like("slug", "novo%").order("slug"));
+    const rows = ok(
+      await service().from("places").select("slug").like("slug", "novo%").order("slug"),
+    );
     expect(rows.map((r) => r.slug)).toEqual(["novo-cafe", "novo-cafe-2"]);
   });
 });

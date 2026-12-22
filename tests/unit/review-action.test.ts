@@ -11,7 +11,10 @@ const ctx = (over = {}) => ({
   ip: "203.0.113.7",
   secret: "s",
   verify: vi.fn(async () => true),
-  save: vi.fn<(args: unknown) => Promise<{ data: string; error: null }>>(async () => ({ data: "ok", error: null })),
+  save: vi.fn<(args: unknown) => Promise<{ data: string; error: null }>>(async () => ({
+    data: "ok",
+    error: null,
+  })),
   ...over,
 });
 
@@ -44,5 +47,31 @@ describe("review action", () => {
     const save = async () => ({ data: null, error: { message: "down" } });
     expect(await handleReview(input, ctx({ save }))).toBe("error");
     expect(await handleReview(input, ctx({ secret: "" }))).toBe("error");
+  });
+
+  it("turns typed items into one entry per name", async () => {
+    const c = ctx();
+    const dishes = ["  pão   na chapa ", "Pao na Chapa", "Matcha"];
+    expect(await handleReview({ ...input, dishes }, c)).toBe("ok");
+    // "Matcha" is already among the picked chips, so it isn't sent twice.
+    expect(c.save.mock.calls[0][0]).toMatchObject({
+      p_dishes: [{ slug: "pao-na-chapa", label: "Pão na chapa" }],
+    });
+  });
+  it("accepts a typed item as the only thing liked", async () => {
+    expect(await handleReview({ ...input, liked: [], dishes: ["Tiramisu"] }, ctx())).toBe("ok");
+  });
+  it.each([
+    { dishes: ["<script>"] },
+    { dishes: ["www.spam.com"] },
+    { dishes: ["a"] },
+    { dishes: ["x".repeat(41)] },
+    { dishes: ["Um", "Dois", "Três", "Quatro"] },
+    { liked: ["a", "b", "c", "d", "e"], dishes: ["Tiramisu"] },
+    { improve: ["tiramisu"], dishes: ["Tiramisu"] },
+  ])("rejects typed items %o", async (over) => {
+    const c = ctx();
+    expect(await handleReview({ ...input, ...over }, c)).toBe("invalid");
+    expect(c.save).not.toHaveBeenCalled();
   });
 });
