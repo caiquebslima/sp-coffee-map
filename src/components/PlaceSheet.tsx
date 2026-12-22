@@ -167,12 +167,16 @@ export function PlaceSheet({
               </ul>
             )}
             {place.dishes.length > 0 && (
-              <p className="mt-4 text-muted">
-                <strong className="text-ink">Peça aqui:</strong>{" "}
-                {place.dishes
-                  .map((s) => `${dishes.find((d) => d.slug === s)?.label} · ${place.likes[s]}`)
-                  .join(", ")}
-              </p>
+              <>
+                <p className="mt-4 text-sm font-semibold">Especialidades daqui</p>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {place.dishes.map((slug) => (
+                    <li key={slug} className="tally">
+                      {dishes.find((d) => d.slug === slug)?.label} · {place.likes[slug]}
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
             {!expanded && (
               <button

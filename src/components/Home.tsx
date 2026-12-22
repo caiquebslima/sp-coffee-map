@@ -155,7 +155,7 @@ export function Home({ places, tags, dishes }: { places: Place[]; tags: Tag[]; d
             <button
               type="button"
               className="icon-button pointer-events-auto border border-line bg-surface shadow-[var(--shadow)]"
-              aria-label="Buscar café pelo nome"
+              aria-label="Buscar café ou especialidade"
               onClick={() => setPanel("search")}
             >
               <SearchIcon />
@@ -165,6 +165,7 @@ export function Home({ places, tags, dishes }: { places: Place[]; tags: Tag[]; d
         {panel === "search" && (
           <SearchPlaces
             places={places}
+            dishes={dishes}
             onClose={() => setPanel(null)}
             onSelect={(slug) => {
               setPanel(null);

@@ -6,7 +6,7 @@ Status: MVP built, 2026-12-22. Where the MVP differs from the rest of this draft
 
 - Map of the published places, filter chips, place sheet, tap-only reviews, admin page (add, edit, publish, close, hand badges, delete reviews). No photos, menu, prices, corrections, merging, Tô com sorte, Agora, similar places or open search yet.
 - Seed list: 108 locations in `data/cafes-seed.csv`; places without address or coordinates start as drafts.
-- One tag list (a new tag is a database row): `Matcha`, `Chai`, `Latte`, `Cappuccino`, `Coado`, `Doces`, `Preço bom`, `Wifi`, `Tomadas`, `Refil de café`, `Lugar tranquilo`, `Arquitetura bonita`, `Baristas amigáveis`, `Ir sozinho`, `Grupo pequeno (2–4)`, `Grupo grande (5+)`, `Menu enxuto`, `Variedade de opções`.
+- One tag list (a new tag is a database row): `Matcha`, `Chai`, `Latte`, `Cappuccino`, `Coado`, `Doces`, `Preço`, `Wifi`, `Tomadas`, `Refil de café`, `Tranquilidade`, `Arquitetura`, `Baristas`, `Ir sozinho`, `Grupo pequeno (2–4)`, `Grupo grande (5+)`, `Menu enxuto`, `Variedade de opções`.
 - Review: "O que você gostou?" (1 to 5) and "O que pode melhorar?" (optional, up to 5). Up to 3 of the liked items can be typed ("Tuna melt"); a new name is hidden until approved in `/admin`, then suggested while others type and shown on the place as "Peça aqui".
 - A badge (or "pode melhorar" item) appears after reviews from 3 different networks on 3 different days pick it, or when set by hand.
 - Suggest a café: name and address from the "+" in the title bar; an admin creates or discards it in `/admin`.
@@ -52,7 +52,7 @@ In this order: photos, badges, menu and prices, "pode melhorar", Google Maps and
 
 ## Badges
 
-What a place is good at, shown on its sheet and card: the items, plus `refil de café`, `lugar tranquilo`, `arquitetura bonita`, `baristas amigáveis`.
+What a place is good at, shown on its sheet and card: the items, plus `refil de café`, `tranquilidade`, `arquitetura`, `baristas`.
 
 A badge appears after 3 reviews, from 3 networks on 3 days, pick that chip. The owner can also set badges by hand, so places are not empty at launch.
 
@@ -95,7 +95,7 @@ Tap-only, nothing typed:
 - **O que pode melhorar?** optional, same chips.
 - **Quanto pagou?** optional item and price.
 
-In Agora: `há 12 min · Café X · gostou: matcha, lugar tranquilo · melhorar: tomadas`.
+In Agora: `há 12 min · Café X · gostou: matcha, tranquilidade · melhorar: tomadas`.
 
 Protections:
 

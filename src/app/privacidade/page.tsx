@@ -45,8 +45,8 @@ export default function Privacy() {
           Ele serve para impedir avaliações repetidas e não liga um café a outro.
         </li>
         <li>
-          Um código embaralhado da sua rede para limitar envios por hora, apagado depois de 24 horas
-          (no máximo 48).
+          Se você sugerir um café, um código embaralhado da sua rede para limitar sugestões por
+          hora, apagado depois de 24 horas (no máximo 48).
         </li>
       </ul>
       <p>

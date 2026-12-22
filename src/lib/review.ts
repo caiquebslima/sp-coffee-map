@@ -3,7 +3,8 @@ import { z } from "zod";
 import { networkOf } from "@/lib/net";
 import { slugify } from "@/lib/text";
 
-const tags = z.array(z.string().max(40)).max(5);
+// The ceiling only bounds the request; there are far fewer tags than this.
+const tags = z.array(z.string().max(40)).max(100);
 /** A typed item: words only (no links or markup), tidied up. */
 export const dishName = z
   .string()
@@ -38,7 +39,7 @@ const schema = z
   .refine((r) => {
     const liked = r.liked.length + r.dishes.length;
     const all = [...r.liked, ...r.improve, ...r.dishes.map((d) => d.slug)];
-    return liked >= 1 && liked <= 5 && new Set(all).size === all.length;
+    return liked >= 1 && new Set(all).size === all.length;
   });
 
 export type ReviewInput = z.input<typeof schema>;

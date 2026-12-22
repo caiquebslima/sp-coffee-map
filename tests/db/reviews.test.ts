@@ -40,18 +40,17 @@ describe("save_review", () => {
     expect(await save(place.id, "a", "n")).toBe("duplicate");
   });
 
-  it("stops the 11th in an hour, also in parallel", async () => {
+  it("lets one network review any number of different places", async () => {
     const places = await Promise.all(Array.from({ length: 12 }, insertPlace));
-    const results = await Promise.all(places.map((p) => save(p.id, "a", "n")));
-    expect(results.filter((r) => r === "ok")).toHaveLength(10);
-    expect(results.filter((r) => r === "rate_limited")).toHaveLength(2);
+    const results = await Promise.all(places.map((p) => save(p.id, p.id, "n")));
+    expect(results.filter((r) => r === "ok")).toHaveLength(12);
   });
 
   it("checks the tag limits", async () => {
     const { id } = await insertPlace();
     const six = ["matcha", "chai", "latte", "cappuccino", "coado", "doces"];
     expect(await save(id, "a", "n", [])).toBe("invalid");
-    expect(await save(id, "a", "n", six)).toBe("invalid");
+    expect(await save(id, "b", "n", six)).toBe("ok"); // no limit on picks
     expect(await save(id, "a", "n", ["matcha"], ["matcha"])).toBe("invalid");
     expect(await save(id, "a", "n", ["nope"])).toBe("invalid");
   });

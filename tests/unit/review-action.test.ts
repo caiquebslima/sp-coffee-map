@@ -26,16 +26,14 @@ describe("review action", () => {
     expect(args.p_place_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(args.p_place_hash).not.toBe(args.p_net_hash);
   });
-  it.each([
-    { liked: [] },
-    { liked: ["a", "b", "c", "d", "e", "f"] },
-    { improve: ["matcha"] },
-    { placeId: "x" },
-  ])("rejects %o before the spam check", async (over) => {
-    const c = ctx();
-    expect(await handleReview({ ...input, ...over }, c)).toBe("invalid");
-    expect(c.verify).not.toHaveBeenCalled();
-  });
+  it.each([{ liked: [] }, { improve: ["matcha"] }, { placeId: "x" }])(
+    "rejects %o before the spam check",
+    async (over) => {
+      const c = ctx();
+      expect(await handleReview({ ...input, ...over }, c)).toBe("invalid");
+      expect(c.verify).not.toHaveBeenCalled();
+    },
+  );
   it("saves nothing when the spam check fails or throws", async () => {
     for (const verify of [async () => false, async () => Promise.reject(new Error("timeout"))]) {
       const c = ctx({ verify });
@@ -58,6 +56,11 @@ describe("review action", () => {
       p_dishes: [{ slug: "pao-na-chapa", label: "Pão na chapa" }],
     });
   });
+  it("has no limit on how many tags are picked", async () => {
+    const many = Array.from({ length: 18 }, (_, i) => `t${i}`);
+    expect(await handleReview({ ...input, liked: many, improve: [] }, ctx())).toBe("ok");
+  });
+
   it("accepts a typed item as the only thing liked", async () => {
     expect(await handleReview({ ...input, liked: [], dishes: ["Tiramisu"] }, ctx())).toBe("ok");
   });
@@ -67,7 +70,6 @@ describe("review action", () => {
     { dishes: ["a"] },
     { dishes: ["x".repeat(41)] },
     { dishes: ["Um", "Dois", "Três", "Quatro"] },
-    { liked: ["a", "b", "c", "d", "e"], dishes: ["Tiramisu"] },
     { improve: ["tiramisu"], dishes: ["Tiramisu"] },
   ])("rejects typed items %o", async (over) => {
     const c = ctx();

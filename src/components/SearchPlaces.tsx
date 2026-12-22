@@ -2,20 +2,22 @@
 
 import { useState } from "react";
 import { CloseIcon } from "@/components/icons";
-import type { Place } from "@/lib/places";
-import { searchPlaces } from "@/lib/search";
+import type { Place, Tag } from "@/lib/places";
+import { searchPlaces, specialties } from "@/lib/search";
 
 export function SearchPlaces({
   places,
+  dishes,
   onSelect,
   onClose,
 }: {
   places: Place[];
+  dishes: Tag[];
   onSelect: (slug: string) => void;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
-  const found = searchPlaces(places, query);
+  const found = searchPlaces(places, query, dishes);
   return (
     <div className="pointer-events-auto w-full max-w-xl rounded-2xl border border-line bg-surface p-3 shadow-[var(--shadow)]">
       <form
@@ -31,8 +33,8 @@ export function SearchPlaces({
             type="search"
             autoFocus
             enterKeyHint="search"
-            aria-label="Nome do café"
-            placeholder="Nome do café"
+            aria-label="Café ou especialidade"
+            placeholder="Café ou especialidade"
             className="min-w-0 flex-1"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -56,7 +58,10 @@ export function SearchPlaces({
                   {p.brand}
                   {p.unit ? ` · ${p.unit}` : ""}
                 </span>
-                <span className="text-sm text-muted">{p.address}</span>
+                <span className="block text-sm text-muted">{p.address}</span>
+                {p.dishes.length > 0 && (
+                  <span className="block text-sm">{specialties(p, dishes).join(", ")}</span>
+                )}
               </button>
             </li>
           ))}
@@ -64,7 +69,7 @@ export function SearchPlaces({
       )}
       {query.trim().length >= 2 && found.length === 0 && (
         <p role="status" className="mt-2 text-sm">
-          Nenhum café com esse nome no mapa.
+          Nada encontrado no mapa.
         </p>
       )}
     </div>

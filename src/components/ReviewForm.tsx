@@ -16,7 +16,8 @@ const MESSAGES: Record<ReviewResult, string> = {
   ok: "Obrigado! Sua avaliação foi registrada.",
   duplicate: "Você já avaliou este café hoje.",
   rate_limited: "Muitas avaliações seguidas. Espere um pouco.",
-  invalid: "Escolha de 1 a 5 itens do que você gostou. Nomes novos: só palavras, até 40 letras.",
+  invalid:
+    "Marque pelo menos uma coisa que você gostou. Especialidades: só palavras, até 40 letras.",
   captcha: "Não deu para confirmar que você não é um robô. Tente de novo.",
   error: "Não deu para salvar agora. Tente mais tarde.",
 };
@@ -40,15 +41,13 @@ export function ReviewForm({
   const [attempt, setAttempt] = useState(0);
   const [checking, setChecking] = useState(false);
 
-  const full = liked.length + typed.length >= 5;
-
   /** Puts a typed name among the picks and returns them. A name that is a chip picks the chip. */
   function addItem(name: string) {
     const label = name.trim().replace(/\s+/g, " ");
     const slug = slugify(label);
     const next = { liked, typed };
     const known = [...liked, ...improve, ...typed.map(slugify)];
-    if (!slug || full || known.includes(slug)) return next;
+    if (!slug || known.includes(slug)) return next;
     if (tags.some((t) => t.slug === slug || slugify(t.label) === slug))
       next.liked = [...liked, tags.find((t) => t.slug === slug || slugify(t.label) === slug)!.slug];
     else if (typed.length < 3) next.typed = [...typed, label];
@@ -151,9 +150,7 @@ export function ReviewForm({
               type="button"
               className="chip"
               aria-pressed={on}
-              disabled={
-                !on && ((set === setLiked ? full : picked.length >= 5) || other.includes(t.slug))
-              }
+              disabled={!on && other.includes(t.slug)}
               style={{ opacity: !on && other.includes(t.slug) ? 0.4 : 1 }}
               onClick={() => set(on ? picked.filter((s) => s !== t.slug) : [...picked, t.slug])}
             >
@@ -169,7 +166,10 @@ export function ReviewForm({
     <form onSubmit={submit}>
       {group("O que você gostou?", liked, setLiked, improve)}
       <div className="field good">
-        <label htmlFor="dish">Algo especial daqui?</label>
+        <label htmlFor="dish">Alguma especialidade só deste café?</label>
+        <p id="dish-hint" className="text-sm font-normal text-muted">
+          Algo que não tem em qualquer cardápio. Aparece na página do café depois de revisado.
+        </p>
         {typed.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {typed.map((name) => (
@@ -189,14 +189,13 @@ export function ReviewForm({
         <div className="flex gap-2">
           <input
             id="dish"
+            aria-describedby="dish-hint"
             className="min-w-0 flex-1"
             list="dishes"
             maxLength={40}
-            placeholder={
-              full || typed.length >= 3 ? "Limite de itens atingido" : "Ex.: pão na chapa"
-            }
+            placeholder={typed.length >= 3 ? "Até 3 por avaliação" : "Ex.: tuna melt"}
             enterKeyHint="done"
-            disabled={full || typed.length >= 3}
+            disabled={typed.length >= 3}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
@@ -214,7 +213,6 @@ export function ReviewForm({
             <option key={d.slug} value={d.label} />
           ))}
         </datalist>
-        <p className="text-sm font-normal text-muted">Nomes novos aparecem depois de revisados.</p>
       </div>
       {group("O que pode melhorar? (opcional)", improve, setImprove, liked)}
       {result && <p role="alert">{MESSAGES[result]}</p>}
