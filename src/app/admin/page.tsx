@@ -1,0 +1,215 @@
+import Link from "next/link";
+import { PlaceForm } from "@/components/admin/PlaceForm";
+import { requireAdmin } from "@/lib/auth/admin";
+import { fetchAll } from "@/lib/paging";
+import { createServerClient } from "@/lib/supabase/server";
+import { slugify } from "@/lib/text";
+import { deleteReview, signOut } from "./actions";
+
+const STATUS = { draft: "Rascunho", published: "Publicado", closed: "Fechado" } as const;
+
+export default async function Admin({ searchParams }: PageProps<"/admin">) {
+  await requireAdmin();
+  const params = await searchParams;
+  const one = (name: string) => (typeof params[name] === "string" ? params[name] : "");
+  const [q, editing, reviewsOf] = [one("q"), one("editar"), one("avaliacoes")];
+  const db = await createServerClient();
+
+  const places = await fetchAll((a, b) =>
+    db.from("places").select("*, brands(name, franchise)").order("id").range(a, b),
+  );
+  const order = { draft: 0, published: 1, closed: 2 };
+  places.sort(
+    (a, b) =>
+      order[a.status] - order[b.status] || a.brands!.name.localeCompare(b.brands!.name, "pt-BR"),
+  );
+  const name = (p: (typeof places)[number]) =>
+    `${p.brands!.name}${p.unit ? ` · ${p.unit}` : ""}`;
+  const noPin = (p: (typeof places)[number]) => p.lat === null || p.lng === null;
+  const term = slugify(q);
+  const listed = places.filter((p) =>
+    term === "sem-coordenadas"
+      ? noPin(p)
+      : slugify(`${name(p)} ${p.address ?? ""} ${p.slug}`).includes(term),
+  );
+  const offMap = places.filter((p) => noPin(p) && p.status !== "closed");
+
+  const row = (p: (typeof places)[number]) => (
+    <li key={p.id}>
+      <Link href={`/admin?editar=${p.id}`} className="block min-h-11 py-1">
+        {name(p)}
+      </Link>
+      <span className="text-sm">
+        {STATUS[p.status]} · {p.slug}
+        {noPin(p) ? " · sem coordenadas" : ""}
+      </span>
+    </li>
+  );
+
+  if (editing) {
+    const place = places.find((p) => p.id === editing);
+    const [tags, chosen] = await Promise.all([
+      db.from("tags").select("id, label").eq("active", true).order("position"),
+      place
+        ? db.from("place_tags").select("tag_id").eq("place_id", place.id)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (tags.error || chosen.error) throw new Error("Não deu para ler os destaques.");
+    const on = new Set(chosen.data.map((t) => t.tag_id));
+    const field = (label: string, input: string, value: string | null | undefined, hint?: string) => (
+      <label className="field">
+        {label}
+        <input name={input} defaultValue={value ?? ""} placeholder={hint} />
+      </label>
+    );
+    return (
+      <>
+        <Link href="/admin">Voltar</Link>
+        <h1>{place ? name(place) : "Novo café"}</h1>
+        {place && <p className="text-sm">Endereço no site: ?cafe={place.slug}</p>}
+        <PlaceForm>
+          <input type="hidden" name="id" value={place?.id ?? ""} />
+          <label className="field">
+            Marca (escolha uma ou escreva uma nova)
+            <input name="brand" required list="brands" defaultValue={place?.brands!.name} />
+          </label>
+          <datalist id="brands">
+            {[...new Set(places.map((p) => p.brands!.name))].sort().map((b) => (
+              <option key={b} value={b} />
+            ))}
+          </datalist>
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              name="franchise"
+              defaultChecked={place?.brands!.franchise ?? false}
+            />
+            Franquia (vale para a marca toda)
+          </label>
+          {field("Unidade", "unit", place?.unit)}
+          {field("Endereço", "address", place?.address)}
+          {field("Bairro", "neighborhood", place?.neighborhood)}
+          {field(
+            "Coordenadas (botão direito no Google Maps e clique nos números)",
+            "coordinates",
+            place && !noPin(place) ? `${place.lat}, ${place.lng}` : "",
+            "-23.5580, -46.6868",
+          )}
+          {field("Instagram", "instagram", place?.instagram, "https://www.instagram.com/…")}
+          {field("Link do Google Maps (opcional)", "maps_url", place?.maps_url)}
+          <label className="field">
+            Situação
+            <select name="status" defaultValue={place?.status ?? "draft"}>
+              {Object.entries(STATUS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset className="mb-4">
+            <legend className="mb-2 font-bold">Destaques</legend>
+            <div className="flex flex-wrap gap-2">
+              {tags.data.map((t) => (
+                <label key={t.id} className="chip">
+                  <input
+                    type="checkbox"
+                    name="tags"
+                    value={t.id}
+                    defaultChecked={on.has(t.id)}
+                    className="sr-only"
+                  />
+                  {t.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </PlaceForm>
+      </>
+    );
+  }
+
+  let query = db
+    .from("reviews")
+    .select("id, created_at, place_id, review_tags(kind, tags(label))")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (reviewsOf) query = query.eq("place_id", reviewsOf);
+  const reviews = await query;
+  if (reviews.error) throw new Error(reviews.error.message);
+  const byId = new Map(places.map((p) => [p.id, p]));
+  const date = new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "America/Sao_Paulo",
+  });
+
+  return (
+    <>
+      <div className="flex items-center justify-between">
+        <h1>Painel</h1>
+        <form action={signOut}>
+          <button type="submit" className="button">
+            Sair
+          </button>
+        </form>
+      </div>
+      {params.salvo && <p role="status">Salvo.</p>}
+      {params.apagada && <p role="status">Avaliação apagada.</p>}
+      <p>
+        <Link href="/admin?editar=novo" className="button primary">
+          Novo café
+        </Link>
+      </p>
+
+      {offMap.length > 0 && !q && (
+        <details>
+          <summary className="min-h-11 py-2 font-bold">Sem coordenadas ({offMap.length})</summary>
+          <ul>{offMap.map(row)}</ul>
+        </details>
+      )}
+
+      <h2>Avaliações (últimas 50)</h2>
+      <form className="flex gap-2">
+        <select name="avaliacoes" defaultValue={reviewsOf} aria-label="Café" className="button">
+          <option value="">Todos os cafés</option>
+          {places.map((p) => (
+            <option key={p.id} value={p.id}>
+              {name(p)}
+            </option>
+          ))}
+        </select>
+        <button type="submit" className="button">
+          Filtrar
+        </button>
+      </form>
+      <ul>
+        {reviews.data.map((r) => (
+          <li key={r.id} className="flex items-center justify-between gap-2 py-2">
+            <span>
+              {name(byId.get(r.place_id)!)} · {date.format(new Date(r.created_at))}
+              <br />
+              <span className="text-sm">
+                {r.review_tags
+                  .map((t) => `${t.kind === "liked" ? "+" : "−"} ${t.tags!.label}`)
+                  .join(", ")}
+              </span>
+            </span>
+            <form action={deleteReview}>
+              <input type="hidden" name="id" value={r.id} />
+              <button type="submit" className="button">
+                Apagar
+              </button>
+            </form>
+          </li>
+        ))}
+      </ul>
+
+      <h2>Cafés ({listed.length})</h2>
+      <form className="field">
+        <input name="q" defaultValue={q} placeholder="Buscar (ou “sem coordenadas”)" aria-label="Buscar" />
+      </form>
+      <ul>{listed.map(row)}</ul>
+    </>
+  );
+}

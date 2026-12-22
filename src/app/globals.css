@@ -1,0 +1,62 @@
+@import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fbf7f0, #1c1917);
+  --ink: light-dark(#1c1917, #f5f0e8);
+  --line: light-dark(#d6ccbc, #44403c);
+  --accent: light-dark(#8a4b23, #e0a877);
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+}
+a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+h1 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-block: 0.5rem;
+}
+h2 {
+  font-weight: 700;
+  margin-block: 1.25rem 0.5rem;
+}
+/* Touch targets of at least 44px. */
+.chip,
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.chip[aria-pressed="true"],
+.chip:has(input:checked),
+.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+.field {
+  display: grid;
+  gap: 0.25rem;
+  margin-block: 0.75rem;
+}
+.field input,
+.field select {
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--ink);
+}
