@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import * as maplibregl from "maplibre-gl";
 import { LocateButton } from "@/components/LocateButton";
 import { cafeLayers, mapStyle } from "@/components/mapStyle";
@@ -64,6 +64,7 @@ export function CafeMap({
   selected,
   friend,
   me,
+  onMe,
   onSelect,
   onFail,
 }: {
@@ -71,6 +72,7 @@ export function CafeMap({
   selected: Place | null;
   friend: Friend | null;
   me: Point | null;
+  onMe: (at: Point) => void;
   onSelect: (slug: string) => void;
   onFail: () => void;
 }) {
@@ -80,7 +82,6 @@ export function CafeMap({
   const latestSelected = useRef(selected);
   const theme = useTheme();
   const latestTheme = useRef(theme);
-  const [here, setHere] = useState<Point | null>(null);
 
   useEffect(() => {
     let m: maplibregl.Map;
@@ -142,7 +143,6 @@ export function CafeMap({
     const m = map.current;
     if (!m || !friend) return;
     const markers = [personMarker(friend, `${friend.name} está aqui`, "friend")];
-    if (me) markers.push(personMarker(me, "Você", "me"));
     for (const marker of markers) marker.addTo(m);
     const bounds = new maplibregl.LngLatBounds([friend.lng, friend.lat], [friend.lng, friend.lat]);
     if (me) bounds.extend([me.lng, me.lat]);
@@ -153,15 +153,13 @@ export function CafeMap({
     return () => markers.forEach((marker) => marker.remove());
   }, [friend, me]);
 
-  // "Onde estou". The friend view draws its own "Você".
+  // "Você". Only the locate button moves the map to it.
   useEffect(() => {
     const m = map.current;
-    if (!m || !here) return;
-    m.easeTo({ center: [here.lng, here.lat], zoom: Math.max(m.getZoom(), 15) });
-    if (me) return;
-    const marker = personMarker(here, "Você", "me").addTo(m);
+    if (!m || !me) return;
+    const marker = personMarker(me, "Você", "me").addTo(m);
     return () => void marker.remove();
-  }, [here, me]);
+  }, [me]);
 
   useEffect(() => {
     latestTheme.current = theme;
@@ -176,7 +174,14 @@ export function CafeMap({
   return (
     <div className="relative h-full w-full">
       <div ref={box} className="h-full w-full" aria-label="Mapa dos cafés" />
-      <LocateButton onLocate={setHere} />
+      <LocateButton
+        me={me}
+        onLocate={onMe}
+        onShow={(at) => {
+          const m = map.current;
+          m?.easeTo({ center: [at.lng, at.lat], zoom: Math.max(m.getZoom(), 15) });
+        }}
+      />
     </div>
   );
 }

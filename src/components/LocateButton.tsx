@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { LocateIcon } from "@/components/icons";
 import { Toast } from "@/components/Toast";
 import { inSaoPaulo } from "@/lib/geo";
@@ -10,28 +10,28 @@ import type { Point } from "@/lib/meet";
 const OUTSIDE = "Você está fora de São Paulo. O mapa fica no centro da cidade.";
 
 /** "Onde estou". Switched off for people outside the city, whose position is no use on this map. */
-export function LocateButton({ onLocate }: { onLocate: (at: Point) => void }) {
-  const [outside, setOutside] = useState(false);
+export function LocateButton({
+  me,
+  onLocate,
+  onShow,
+}: {
+  me: Point | null;
+  /** A fresh reading, wherever it is. */
+  onLocate: (at: Point) => void;
+  /** Moves the map there; only for positions in the city. */
+  onShow: (at: Point) => void;
+}) {
   const [message, setMessage] = useState("");
   const clear = useCallback(() => setMessage(""), []);
-
-  // If location was already allowed, find out without asking anything.
-  useEffect(() => {
-    navigator.permissions
-      ?.query({ name: "geolocation" })
-      .then(async ({ state }) => {
-        if (state === "granted") setOutside(!inSaoPaulo(await locate()));
-      })
-      .catch(() => {});
-  }, []);
+  const outside = me !== null && !inSaoPaulo(me);
 
   async function go() {
     if (outside) return setMessage(OUTSIDE);
     try {
       const at = await locate();
-      if (inSaoPaulo(at)) return onLocate(at);
-      setOutside(true);
-      setMessage(OUTSIDE);
+      onLocate(at);
+      if (inSaoPaulo(at)) onShow(at);
+      else setMessage(OUTSIDE);
     } catch {
       setMessage(NO_LOCATION);
     }

@@ -25,6 +25,7 @@ import { VISITED } from "@/lib/lists";
 import { type Friend, parseFriend, type Point } from "@/lib/meet";
 import type { Place, Tag } from "@/lib/places";
 import { useLists } from "@/lib/use-lists";
+import { locate } from "@/lib/locate";
 import { track } from "@/lib/track";
 
 // The map library is large: it loads after the first page.
@@ -48,11 +49,21 @@ export function Home({ places, tags, dishes }: { places: Place[]; tags: Tag[]; d
     return filterPlaces(base, chips);
   }, [places, chips, lists, list]);
 
+  // Read once on opening, only if already allowed (never a prompt out of nowhere), and kept for the
+  // dot, the locate button and the friend suggestions. In memory only.
+  useEffect(() => {
+    navigator.permissions
+      ?.query({ name: "geolocation" })
+      .then(async ({ state }) => {
+        if (state === "granted") setMe(await locate());
+      })
+      .catch(() => {});
+  }, []);
+
   // A friend's link: their spot is after the "#".
   useEffect(() => {
     const read = () => {
       setFriend(parseFriend(window.location.hash));
-      setMe(null);
     };
     const id = requestAnimationFrame(read);
     window.addEventListener("hashchange", read);
@@ -255,6 +266,7 @@ export function Home({ places, tags, dishes }: { places: Place[]; tags: Tag[]; d
           selected={selected}
           friend={friend}
           me={me}
+          onMe={setMe}
           onSelect={select}
           onFail={fail}
         />
