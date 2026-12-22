@@ -6,7 +6,6 @@ import { useState } from "react";
 import { Drawer } from "vaul";
 import { CopyButton } from "@/components/CopyButton";
 import { CloseIcon, CupIcon, InstagramIcon, NextIcon, PinIcon, PrevIcon } from "@/components/icons";
-import { PhotoUpload } from "@/components/PhotoUpload";
 import { PlaceLists } from "@/components/PlaceLists";
 import { ReviewForm } from "@/components/ReviewForm";
 import { ShareButton } from "@/components/ShareButton";
@@ -200,7 +199,6 @@ export function PlaceSheet({
             )}
             {expanded && (
               <>
-                {!place.photo && <PhotoUpload key={place.id} placeId={place.id} />}
                 {place.improve.length > 0 && (
                   <p className="mt-4 text-muted">
                     <strong className="text-ink">Pode melhorar:</strong>{" "}

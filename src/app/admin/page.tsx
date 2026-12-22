@@ -6,7 +6,7 @@ import { fetchAll } from "@/lib/paging";
 import { photoUrl } from "@/lib/photo-store";
 import { createServerClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/text";
-import { decideDish, decidePhoto, deleteReview, discardSuggestion, signOut } from "./actions";
+import { decideDish, deletePhoto, deleteReview, discardSuggestion, signOut } from "./actions";
 
 const STATUS = { draft: "Rascunho", published: "Publicado", closed: "Fechado" } as const;
 // Alert, success and fail colours; the word is always there too.
@@ -179,7 +179,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
           <>
             <h2>Foto</h2>
             {photo && (
-              <form action={decidePhoto}>
+              <form action={deletePhoto}>
                 <input type="hidden" name="id" value={photo.id} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={photoUrl(photo.path)} alt="" className="mb-2 w-full rounded-2xl" />
@@ -214,12 +214,6 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
   if (pending.error) throw new Error(pending.error.message);
   const suggested = await db.from("place_suggestions").select("*").order("id");
   if (suggested.error) throw new Error(suggested.error.message);
-  const photos = await db
-    .from("place_photos")
-    .select("id, path, place_id")
-    .eq("approved", false)
-    .order("id");
-  if (photos.error) throw new Error(photos.error.message);
   const date = new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short",
     timeStyle: "short",
@@ -264,29 +258,6 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
                     </button>
                   </form>
                 </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {photos.data.length > 0 && (
-        <>
-          <h2>Fotos para aprovar ({photos.data.length})</h2>
-          <ul>
-            {photos.data.map((p) => (
-              <li key={p.id} className="py-2">
-                <strong>{name(byId.get(p.place_id)!)}</strong>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photoUrl(p.path)} alt="" className="my-2 w-full rounded-2xl" />
-                <form action={decidePhoto} className="flex gap-2">
-                  <input type="hidden" name="id" value={p.id} />
-                  <button type="submit" name="decision" value="approve" className="button primary">
-                    Aprovar
-                  </button>
-                  <button type="submit" name="decision" value="reject" className="button">
-                    Rejeitar
-                  </button>
-                </form>
               </li>
             ))}
           </ul>

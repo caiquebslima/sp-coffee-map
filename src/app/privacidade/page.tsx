@@ -44,26 +44,21 @@ export default function Privacy() {
         <li>Os itens que você marcou ou escreveu, o café e a data.</li>
         <li>Se você sugerir um café, o nome e o endereço que escreveu.</li>
         <li>
-          Se você enviar uma foto, a imagem, sem os dados de localização e da câmera. Ela só aparece
-          depois de revisada.
-        </li>
-        <li>
           Um código embaralhado da sua rede combinado com aquele café, enquanto a avaliação existir.
           Ele serve para impedir avaliações repetidas e não liga um café a outro.
         </li>
         <li>
-          Ao avaliar, sugerir um café ou enviar uma foto, um código embaralhado da sua rede para
-          limitar envios, apagado depois de 24 horas (no máximo 48). Ele não diz qual café você
-          avaliou.
+          Ao avaliar ou sugerir um café, um código embaralhado da sua rede para limitar envios,
+          apagado depois de 24 horas (no máximo 48). Ele não diz qual café você avaliou.
         </li>
       </ul>
       <h2>Por quanto tempo</h2>
       <ul className="mb-4 list-disc space-y-2 pl-5">
         <li>Avaliações e fotos publicadas: enquanto estiverem no site.</li>
-        <li>Sugestões e fotos em revisão: até serem aprovadas ou descartadas.</li>
+        <li>Sugestões: até serem aprovadas ou descartadas.</li>
         <li>
-          Fotos recusadas são apagadas. Nomes de itens recusados ficam guardados, sem identificar
-          quem os escreveu, para não voltarem à fila.
+          Nomes de itens recusados ficam guardados, sem identificar quem os escreveu, para não
+          voltarem à fila.
         </li>
       </ul>
       <h2>Quem recebe dados</h2>

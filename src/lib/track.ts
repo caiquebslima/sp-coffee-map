@@ -89,8 +89,7 @@ export function startTracking() {
   });
 }
 
-type Name =
-  "cafe_opened" | "filter_used" | "review_sent" | "link_shared" | "cafe_suggested" | "photo_sent";
+type Name = "cafe_opened" | "filter_used" | "review_sent" | "link_shared" | "cafe_suggested";
 
 export function track(event: Name, properties?: Record<string, string>) {
   if (KEY) posthog.capture(event, properties);

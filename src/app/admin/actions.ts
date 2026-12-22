@@ -96,16 +96,15 @@ export async function savePhoto(form: FormData): Promise<string | null> {
   return null;
 }
 
-/** Approves a waiting photo, or deletes a photo (refused, or taken down). */
-export async function decidePhoto(form: FormData) {
+/** Takes a photo down. */
+export async function deletePhoto(form: FormData) {
   await requireAdmin();
-  const id = Number(form.get("id"));
-  if (form.get("decision") === "approve") await publishPhoto(id);
-  else {
-    const gone = await createAdminClient().from("place_photos").select("id, path").eq("id", id);
-    if (gone.error) throw new Error(gone.error.message);
-    await deletePhotos(gone.data);
-  }
+  const gone = await createAdminClient()
+    .from("place_photos")
+    .select("id, path")
+    .eq("id", Number(form.get("id")));
+  if (gone.error) throw new Error(gone.error.message);
+  await deletePhotos(gone.data);
   revalidateAll();
   refresh();
 }
