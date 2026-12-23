@@ -42,7 +42,7 @@ export default function Privacy() {
       <h2>O que guardamos</h2>
       <ul className="mb-4 list-disc space-y-2 pl-5">
         <li>Os itens que você marcou ou escreveu, o café e a data.</li>
-        <li>Se você sugerir um café, o nome e o endereço que escreveu.</li>
+        <li>Se você sugerir um café, o nome, o endereço e a sua avaliação.</li>
         <li>
           Um código embaralhado da sua rede combinado com aquele café, enquanto a avaliação existir.
           Ele serve para impedir avaliações repetidas e não liga um café a outro.

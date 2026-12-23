@@ -26,6 +26,8 @@ const schema = z.object({
   coordinates: z.string().trim(),
   status: z.enum(["published", "draft", "closed"]),
   tags: z.array(z.coerce.number().int()),
+  /** The suggestion a new café comes from, or 0. */
+  suggestion: z.coerce.number().int().catch(0),
 });
 
 /** Why a place can't be published yet, or null. */
@@ -54,7 +56,7 @@ export async function savePlace(
 ): Promise<string | null> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return parsed.error.issues[0].message;
-  const { id, brand, franchise, coordinates, tags, ...fields } = parsed.data;
+  const { id, brand, franchise, coordinates, tags, suggestion, ...fields } = parsed.data;
   const point = coordinates ? parseCoordinates(coordinates) : null;
   if (coordinates && !point)
     return "Coordenadas inválidas: cole as do Google Maps (ex.: -23.5580, -46.6868).";
@@ -110,6 +112,13 @@ export async function savePlace(
     const { error } = await db
       .from("place_tags")
       .insert(tags.map((tag_id) => ({ place_id: placeId!, tag_id })));
+    if (error) return error.message;
+  }
+  if (suggestion) {
+    const { error } = await db.rpc("adopt_suggestion", {
+      p_suggestion: suggestion,
+      p_place: placeId!,
+    });
     if (error) return error.message;
   }
   return null;

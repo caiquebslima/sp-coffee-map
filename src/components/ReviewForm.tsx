@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { sendReview } from "@/app/review/actions";
 import { CloseIcon } from "@/components/icons";
 import { Turnstile } from "@/components/Turnstile";
@@ -22,15 +22,38 @@ const MESSAGES: Record<ReviewResult, string> = {
   error: "Não deu para salvar agora. Tente mais tarde.",
 };
 
-export function ReviewForm({
-  placeId,
+export type Picks = { liked: string[]; improve: string[]; dishes: string[]; token: string };
+
+export function ReviewForm({ placeId, ...props }: { placeId: string; tags: Tag[]; dishes: Tag[] }) {
+  return (
+    <PicksForm
+      {...props}
+      messages={MESSAGES}
+      send={(picks) => sendReview({ placeId, ...picks })}
+      onSent={() => track("review_sent")}
+    />
+  );
+}
+
+/** The good and bad picks, a last look at them, then `send`. Used by reviews and suggestions. */
+export function PicksForm({
   tags,
   dishes,
+  messages,
+  send,
+  onSent,
+  children,
 }: {
-  placeId: string;
   tags: Tag[];
   dishes: Tag[];
+  /** What to say for each answer; "ok" replaces the form. */
+  messages: Record<ReviewResult, string>;
+  send: (picks: Picks) => Promise<ReviewResult>;
+  onSent: () => void;
+  /** Fields shown above the picks. */
+  children?: React.ReactNode;
 }) {
+  const id = useId();
   const [typed, setTyped] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [liked, setLiked] = useState<string[]>([]);
@@ -68,15 +91,14 @@ export function ReviewForm({
       return setChecking(true);
     }
     setSending(true);
-    const answer = await sendReview({
-      placeId,
+    const answer = await send({
       liked: items.liked,
       improve,
       dishes: items.typed,
       token,
     }).catch(() => "error" as const);
     setResult(answer);
-    if (answer === "ok") track("review_sent");
+    if (answer === "ok") onSent();
     setSending(false);
     // A token works once.
     setToken("");
@@ -86,7 +108,7 @@ export function ReviewForm({
   if (result === "ok")
     return (
       <p role="status" className="badge mt-6 !rounded-2xl !py-3">
-        {MESSAGES.ok}
+        {messages.ok}
       </p>
     );
 
@@ -115,7 +137,7 @@ export function ReviewForm({
         {summary("good", "✓ Você gostou", [...labels(liked), ...typed])}
         {summary("bad", "✕ Pode melhorar", labels(improve))}
         <Turnstile key={attempt} onToken={setToken} />
-        {result && <p role="alert">{MESSAGES[result]}</p>}
+        {result && <p role="alert">{messages[result]}</p>}
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button
             type="button"
@@ -164,10 +186,11 @@ export function ReviewForm({
 
   return (
     <form onSubmit={submit}>
+      {children}
       {group("O que você gostou?", liked, setLiked, improve)}
       <div className="field good">
-        <label htmlFor="dish">Alguma especialidade só deste café?</label>
-        <p id="dish-hint" className="text-sm font-normal text-muted">
+        <label htmlFor={id}>Alguma especialidade só deste café?</label>
+        <p id={`${id}-hint`} className="text-sm font-normal text-muted">
           Algo que não tem em qualquer cardápio. Aparece na página do café depois de revisado.
         </p>
         {typed.length > 0 && (
@@ -188,10 +211,10 @@ export function ReviewForm({
         )}
         <div className="flex gap-2">
           <input
-            id="dish"
-            aria-describedby="dish-hint"
+            id={id}
+            aria-describedby={`${id}-hint`}
             className="min-w-0 flex-1"
-            list="dishes"
+            list={`${id}-list`}
             maxLength={40}
             placeholder={typed.length >= 3 ? "Até 3 por avaliação" : "Ex.: tuna melt"}
             enterKeyHint="done"
@@ -208,14 +231,14 @@ export function ReviewForm({
             Adicionar
           </button>
         </div>
-        <datalist id="dishes">
+        <datalist id={`${id}-list`}>
           {dishes.map((d) => (
             <option key={d.slug} value={d.label} />
           ))}
         </datalist>
       </div>
       {group("O que pode melhorar? (opcional)", improve, setImprove, liked)}
-      {result && <p role="alert">{MESSAGES[result]}</p>}
+      {result && <p role="alert">{messages[result]}</p>}
       <p className="mt-4">
         <button type="submit" className="button primary w-full">
           Revisar avaliação

@@ -106,6 +106,9 @@ export type Database = {
         Row: {
           address: string;
           created_at: string;
+          dishes: Json;
+          improve: string[];
+          liked: string[];
           id: number;
           name: string;
         };
@@ -113,12 +116,18 @@ export type Database = {
         Insert: {
           address: string;
           created_at?: string;
+          dishes?: Json;
+          improve?: string[];
+          liked?: string[];
           id?: never;
           name: string;
         };
         Update: {
           address?: string;
           created_at?: string;
+          dishes?: Json;
+          improve?: string[];
+          liked?: string[];
           id?: never;
           name?: string;
         };
@@ -368,12 +377,23 @@ export type Database = {
         Args: { p_net_hash: string; p_place: string };
         Returns: string;
       };
+      adopt_suggestion: {
+        Args: { p_place: string; p_suggestion: number };
+        Returns: undefined;
+      };
       save_photo: {
         Args: { p_net_hash: string; p_path: string; p_place: string };
         Returns: string;
       };
       save_suggestion: {
-        Args: { p_address: string; p_name: string; p_net_hash: string };
+        Args: {
+          p_address: string;
+          p_dishes?: Json;
+          p_improve?: string[];
+          p_liked?: string[];
+          p_name: string;
+          p_net_hash: string;
+        };
         Returns: string;
       };
       save_review: {

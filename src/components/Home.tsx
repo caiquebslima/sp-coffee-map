@@ -182,6 +182,8 @@ export function Home({ places, tags, dishes }: { places: Place[]; tags: Tag[]; d
         {panel === "suggest" && (
           <SuggestPlace
             places={places}
+            tags={tags}
+            dishes={dishes}
             onSelect={(slug) => {
               setPanel(null);
               select(slug);

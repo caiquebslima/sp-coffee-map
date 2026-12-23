@@ -214,6 +214,10 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
   if (pending.error) throw new Error(pending.error.message);
   const suggested = await db.from("place_suggestions").select("*").order("id");
   if (suggested.error) throw new Error(suggested.error.message);
+  const chips = await db.from("tags").select("slug, label");
+  if (chips.error) throw new Error(chips.error.message);
+  const labelOf = new Map(chips.data.map((t) => [t.slug, t.label]));
+  const labels = (slugs: string[]) => slugs.map((s) => labelOf.get(s) ?? s);
   const date = new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short",
     timeStyle: "short",
@@ -247,6 +251,14 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
                 <strong>{s.name}</strong>
                 <br />
                 <span className="text-sm">{s.address}</span>
+                <span className="block text-sm">
+                  ✓{" "}
+                  {[
+                    ...labels(s.liked),
+                    ...(s.dishes as { label: string }[]).map((d) => d.label),
+                  ].join(", ") || "sem avaliação"}
+                  {s.improve.length > 0 && <> · ✕ {labels(s.improve).join(", ")}</>}
+                </span>
                 <span className="mt-1 flex gap-2">
                   <Link href={`/admin?editar=novo&sugestao=${s.id}`} className="button primary">
                     Criar café

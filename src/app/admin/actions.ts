@@ -20,9 +20,6 @@ export async function save(_: string | null, form: FormData): Promise<string | n
     tags: form.getAll("tags"),
   });
   if (error) return error;
-  // The suggestion this café came from is done with.
-  const suggestion = Number(form.get("suggestion"));
-  if (suggestion) await removeSuggestion(suggestion);
   revalidateAll();
   redirect("/admin?salvo=1");
 }
@@ -55,15 +52,14 @@ export async function decideDish(form: FormData) {
   redirect("/admin");
 }
 
-async function removeSuggestion(id: number) {
-  const db = await createServerClient();
-  const { error } = await db.from("place_suggestions").delete().eq("id", id);
-  if (error) throw new Error(error.message);
-}
-
 export async function discardSuggestion(form: FormData) {
   await requireAdmin();
-  await removeSuggestion(Number(form.get("id")));
+  const db = await createServerClient();
+  const { error } = await db
+    .from("place_suggestions")
+    .delete()
+    .eq("id", Number(form.get("id")));
+  if (error) throw new Error(error.message);
   redirect("/admin");
 }
 

@@ -19,13 +19,12 @@ export const dishName = z
   .refine((s) => slugify(s) !== "")
   .transform((s) => s.charAt(0).toUpperCase() + s.slice(1));
 
-const schema = z
+/** What a visitor says about a café: at least one thing liked, nothing twice. */
+export const picks = z
   .object({
-    placeId: z.uuid(),
     liked: tags,
     improve: tags,
     dishes: z.array(dishName).max(3).default([]),
-    token: z.string().max(4096),
   })
   .transform((r) => {
     // One per name; a name that is already a picked chip is that chip.
@@ -41,6 +40,8 @@ const schema = z
     const all = [...r.liked, ...r.improve, ...r.dishes.map((d) => d.slug)];
     return liked >= 1 && new Set(all).size === all.length;
   });
+
+const schema = z.object({ placeId: z.uuid(), token: z.string().max(4096) }).and(picks);
 
 export type ReviewInput = z.input<typeof schema>;
 export type ReviewResult = "ok" | "duplicate" | "rate_limited" | "invalid" | "captcha" | "error";
