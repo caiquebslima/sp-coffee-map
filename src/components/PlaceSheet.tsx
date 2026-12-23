@@ -89,7 +89,7 @@ export function PlaceSheet({
               {step(1, "Próximo café")}
               <button
                 type="button"
-                className="icon-button"
+                className="icon-button border border-line bg-ink text-surface"
                 aria-label="Fechar"
                 onClick={() => onSelect(null)}
               >
