@@ -1,14 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, Fraunces } from "next/font/google";
 import { InlineScript } from "@/components/InlineScript";
 import { themeScript } from "@/lib/theme-script";
 import "./globals.css";
 import { CookieBanner } from "@/components/CookieBanner";
 import { VercelAnalytics } from "@/components/VercelAnalytics";
-
-// Fraunces, a soft old-style serif, for names and titles; Figtree for everything you read and tap.
-const title = Fraunces({ subsets: ["latin"], variable: "--font-title" });
-const body = Figtree({ subsets: ["latin"], variable: "--font-body" });
 
 export const metadata: Metadata = {
   title: "Bora um Café?",
@@ -25,7 +20,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-BR" className={`${title.variable} ${body.variable}`} suppressHydrationWarning>
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
         <InlineScript html={themeScript} />
       </head>

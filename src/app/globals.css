@@ -47,8 +47,8 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-accent: var(--accent);
-  --font-sans: var(--font-body), system-ui, sans-serif;
-  --font-display: var(--font-title), Georgia, serif;
+  --font-sans: system-ui, sans-serif;
+  --font-display: system-ui, sans-serif;
 }
 
 @layer base {

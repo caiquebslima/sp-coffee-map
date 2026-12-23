@@ -15,6 +15,8 @@ import { proximityTour, stepTour } from "@/lib/tour";
 
 const PEEK = 0.5;
 const EXPANDED = 0.9;
+// Visitors' word is no guarantee for someone with an allergy: say so next to these.
+const DIETARY = ["opcoes-sem-gluten", "opcoes-sem-lactose"];
 const fullName = (p: Place) => (p.unit ? `${p.brand} · ${p.unit}` : p.brand);
 
 export function PlaceSheet({
@@ -175,6 +177,11 @@ export function PlaceSheet({
                   </li>
                 ))}
               </ul>
+            )}
+            {[...liked.map((t) => t.slug), ...place.improve].some((s) => DIETARY.includes(s)) && (
+              <p className="mt-2 text-sm text-muted">
+                Informações de visitantes. Se você tem alergia, confirme com o café.
+              </p>
             )}
             {place.dishes.length > 0 && (
               <>
