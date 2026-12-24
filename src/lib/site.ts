@@ -1,7 +1,17 @@
 import type { Place } from "@/lib/places";
 
+const DEFAULT_SITE = "https://boraumcafe.vercel.app";
+
+/** SITE_URL is typed by hand: take it with or without "https://", never break the build. */
+export function siteUrl(input = "") {
+  // Quotes copied along with the value are not part of it.
+  const value = input.trim().replace(/^["']+|["']+$/g, "");
+  const url = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+  return value && URL.canParse(url) ? new URL(url).origin : DEFAULT_SITE;
+}
+
 /** The public address, for links that search engines and agents read. */
-export const SITE = (process.env.SITE_URL || "https://boraumcafe.vercel.app").replace(/\/$/, "");
+export const SITE = siteUrl(process.env.SITE_URL);
 
 export const fullName = (p: Pick<Place, "brand" | "unit">) =>
   p.unit ? `${p.brand} · ${p.unit}` : p.brand;
