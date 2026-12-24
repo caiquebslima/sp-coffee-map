@@ -80,7 +80,11 @@ export function PlaceSheet({
       onOpenChange={(open) => !open && onSelect(null)}
     >
       <Drawer.Portal>
-        <Drawer.Content className="fixed inset-x-0 bottom-0 z-20 mx-auto flex h-dvh max-w-xl flex-col rounded-t-[1.75rem] border border-b-0 border-line bg-surface px-5 shadow-[0_-8px_28px_rgb(40_20_8/0.18)]">
+        <Drawer.Content
+          // With the lists window open, Esc is for it: keep the card.
+          onEscapeKeyDown={(e) => document.querySelector("dialog[open]") && e.preventDefault()}
+          className="fixed inset-x-0 bottom-0 z-20 mx-auto flex h-dvh max-w-xl flex-col rounded-t-[1.75rem] border border-b-0 border-line bg-surface px-5 shadow-[0_-8px_28px_rgb(40_20_8/0.18)]"
+        >
           <div className="mx-auto mt-3 h-1.5 w-11 shrink-0 rounded-full bg-line" />
           <div className="flex items-center justify-between gap-2 pt-2">
             <p className="truncate text-xs font-semibold tracking-[0.12em] text-muted uppercase">
@@ -162,7 +166,7 @@ export function PlaceSheet({
               />
             )}
             {place.hot && <p className="badge hot mt-4">🔥 Em alta</p>}
-            <PlaceLists key={place.id} slug={place.slug} />
+            <PlaceLists key={place.id} place={place} places={places} />
             <p className="mt-4 text-sm font-semibold text-muted">
               {place.reviews === 0
                 ? "Ainda sem avaliações"

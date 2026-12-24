@@ -68,6 +68,7 @@ export const LocateIcon = icon(
     <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
   </>,
 );
+export const TrashIcon = icon(<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />);
 export const PlusIcon = icon(<path d="M12 5v14M5 12h14" />);
 export const FilterIcon = icon(<path d="M4 7h16M7 12h10M10 17h4" />);
 export const SearchIcon = icon(

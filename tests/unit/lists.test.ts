@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { addList, parseLists, removeList, toggleIn, toggleVisited, WANT } from "@/lib/lists";
+import {
+  addList,
+  addTo,
+  findList,
+  isReserved,
+  parseLists,
+  removeList,
+  toggleIn,
+  toggleVisited,
+  WANT,
+} from "@/lib/lists";
 
 describe("lists", () => {
   const empty = parseLists(null);
@@ -10,6 +20,16 @@ describe("lists", () => {
     const one = toggleIn(empty, WANT, "brim");
     expect(one.lists[0].places).toEqual(["brim"]);
     expect(toggleIn(one, WANT, "brim").lists[0].places).toEqual([]);
+  });
+  it("adds without ever removing", () => {
+    const one = addTo(empty, WANT, "brim");
+    expect(one.lists[0].places).toEqual(["brim"]);
+    expect(addTo(one, WANT, "brim")).toBe(one);
+    expect(addTo(one, "Sumiu", "brim")).toBe(one);
+  });
+  it("finds a list by any spelling of its name", () => {
+    expect(findList(empty, "  quero IR ")?.name).toBe(WANT);
+    expect(isReserved(" JÁ FUI ")).toBe(true);
   });
   it("keeps a visited café on its lists", () => {
     const d = toggleVisited(toggleIn(empty, WANT, "brim"), "brim");

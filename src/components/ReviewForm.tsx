@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { sendReview } from "@/app/review/actions";
-import { CloseIcon } from "@/components/icons";
+import { CheckIcon, CloseIcon } from "@/components/icons";
 import { Turnstile } from "@/components/Turnstile";
 import type { Tag } from "@/lib/places";
 import type { ReviewResult } from "@/lib/review";
@@ -13,7 +13,7 @@ import { track } from "@/lib/track";
 const focusOnMount = (el: HTMLElement | null) => el?.focus();
 
 const MESSAGES: Record<ReviewResult, string> = {
-  ok: "Obrigado! Sua avaliação foi registrada.",
+  ok: "Obrigado por contar como foi.",
   duplicate: "Você já avaliou este café hoje.",
   rate_limited: "Muitas avaliações seguidas. Espere um pouco.",
   invalid:
@@ -28,6 +28,7 @@ export function ReviewForm({ placeId, ...props }: { placeId: string; tags: Tag[]
   return (
     <PicksForm
       {...props}
+      sentTitle="Avaliação enviada"
       messages={MESSAGES}
       send={(picks) => sendReview({ placeId, ...picks })}
       onSent={() => track("review_sent")}
@@ -39,6 +40,7 @@ export function ReviewForm({ placeId, ...props }: { placeId: string; tags: Tag[]
 export function PicksForm({
   tags,
   dishes,
+  sentTitle,
   messages,
   send,
   onSent,
@@ -46,7 +48,9 @@ export function PicksForm({
 }: {
   tags: Tag[];
   dishes: Tag[];
-  /** What to say for each answer; "ok" replaces the form. */
+  /** Heads the box that replaces the form once sent. */
+  sentTitle: string;
+  /** What to say for each answer; "ok" goes under `sentTitle`. */
   messages: Record<ReviewResult, string>;
   send: (picks: Picks) => Promise<ReviewResult>;
   onSent: () => void;
@@ -107,9 +111,15 @@ export function PicksForm({
 
   if (result === "ok")
     return (
-      <p role="status" className="badge mt-6 !rounded-2xl !py-3">
-        {messages.ok}
-      </p>
+      <div role="status" className="mt-6 flex gap-3 rounded-2xl border border-line p-4">
+        <span className="text-[var(--matcha)]">
+          <CheckIcon />
+        </span>
+        <div>
+          <p className="font-semibold">{sentTitle}</p>
+          <p className="text-sm text-muted">{messages.ok}</p>
+        </div>
+      </div>
     );
 
   const labels = (slugs: string[]) => slugs.map((s) => tags.find((t) => t.slug === s)?.label ?? s);
@@ -191,7 +201,7 @@ export function PicksForm({
       <div className="field good">
         <label htmlFor={id}>Alguma especialidade só deste café?</label>
         <p id={`${id}-hint`} className="text-sm font-normal text-muted">
-          Algo que não tem em qualquer cardápio. Aparece na página do café depois de revisado.
+          Aparece no café depois de revisado.
         </p>
         {typed.length > 0 && (
           <div className="flex flex-wrap gap-2">

@@ -42,6 +42,8 @@ export function Home({ places, tags, dishes }: { places: Place[]; tags: Tag[]; d
   const [panel, setPanel] = useState<"lists" | "friend" | "suggest" | "search" | null>(null);
   const [friend, setFriend] = useState<Friend | null>(null);
   const [me, setMe] = useState<Point | null>(null);
+  // The list the map was showing can be deleted, here or in another tab.
+  if (list && list !== VISITED && !lists.lists.some((l) => l.name === list)) setList(null);
   const visible = useMemo(() => {
     const saved =
       list === VISITED ? lists.visited : lists.lists.find((l) => l.name === list)?.places;

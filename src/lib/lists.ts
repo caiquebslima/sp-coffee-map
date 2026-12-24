@@ -36,12 +36,23 @@ export const toggleVisited = (d: Lists, slug: string): Lists => ({
   visited: toggle(d.visited, slug),
 });
 
+/** Adds, never removes: safe to repeat, so "Desfazer" can't undo itself. */
+export const addTo = (d: Lists, name: string, slug: string): Lists =>
+  d.lists.some((l) => l.name === name && !l.places.includes(slug)) ? toggleIn(d, name, slug) : d;
+
+/** A list name as it is stored. */
+export const listName = (input: string) => input.trim().slice(0, 30).trim();
+
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+export const findList = (d: Lists, input: string) =>
+  d.lists.find((l) => same(l.name, listName(input)));
+export const isReserved = (input: string) => same(listName(input), VISITED);
+
 export function addList(d: Lists, input: string): Lists {
-  const name = input.trim().slice(0, 30);
-  const taken = [VISITED, ...d.lists.map((l) => l.name)].some(
-    (n) => n.toLowerCase() === name.toLowerCase(),
-  );
-  return !name || taken ? d : { ...d, lists: [...d.lists, { name, places: [] }] };
+  const name = listName(input);
+  return !name || isReserved(name) || findList(d, name)
+    ? d
+    : { ...d, lists: [...d.lists, { name, places: [] }] };
 }
 
 export const removeList = (d: Lists, name: string): Lists =>

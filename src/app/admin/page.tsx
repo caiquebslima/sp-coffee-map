@@ -47,7 +47,7 @@ export default async function Admin({ searchParams }: PageProps<"/admin">) {
     <li key={p.id}>
       <Link
         href={`/admin?editar=${p.id}`}
-        className={`verdict ${TONE[p.status]} row flex items-center justify-between gap-2 no-underline`}
+        className="my-2 flex items-center justify-between gap-2 rounded-2xl border border-line bg-surface px-4 py-3 no-underline"
       >
         <span className="min-w-0">
           <span className="block font-semibold text-ink">{name(p)}</span>

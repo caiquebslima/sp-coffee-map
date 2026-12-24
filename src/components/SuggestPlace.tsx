@@ -9,7 +9,7 @@ import { slugify } from "@/lib/text";
 import { track } from "@/lib/track";
 
 const MESSAGES: Record<SuggestionResult, string> = {
-  ok: "Obrigado! Vamos conferir antes de colocar o café e a sua avaliação no mapa.",
+  ok: "Vamos conferir antes de colocar no mapa.",
   duplicate: "Essa sugestão já foi enviada.",
   rate_limited: "Muitos envios seguidos. Espere um pouco.",
   invalid: "Confira o nome e o endereço (sem links) e marque pelo menos uma coisa que você gostou.",
@@ -40,6 +40,7 @@ export function SuggestPlace({
       <PicksForm
         tags={tags}
         dishes={dishes}
+        sentTitle="Sugestão enviada"
         messages={MESSAGES}
         send={(picks) => sendSuggestion({ name, address, ...picks })}
         onSent={() => track("cafe_suggested")}
