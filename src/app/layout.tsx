@@ -8,6 +8,8 @@ import { VercelAnalytics } from "@/components/VercelAnalytics";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
+  // Proves to Google Search Console that the site is ours. Public by design.
+  verification: { google: "XvIx2duzVxpo7d0juU_pIGimkwGy8Hvae_31d4G9h9w" },
   title: "Bora um Café? Cafés em São Paulo: onde ir e o que pedir",
   description:
     "Mapa de cafeterias em São Paulo com o que os visitantes gostaram: matcha, chás, opções veganas e mais.",
