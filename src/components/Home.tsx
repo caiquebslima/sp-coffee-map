@@ -276,12 +276,20 @@ export function Home({ places, tags, dishes }: { places: Place[]; tags: Tag[]; d
           onFail={fail}
         />
       )}
-      <Link
-        href="/privacidade"
-        className="absolute bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-3 z-10 inline-flex min-h-9 items-center rounded-full border border-line bg-surface px-3 text-sm text-muted no-underline"
-      >
-        Privacidade
-      </Link>
+      <nav className="absolute bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-3 z-10 flex gap-2">
+        {[
+          ["/cafes", "Todos os cafés"],
+          ["/privacidade", "Privacidade"],
+        ].map(([href, label]) => (
+          <Link
+            key={href}
+            href={href}
+            className="inline-flex min-h-9 items-center rounded-full border border-line bg-surface px-3 text-sm text-muted no-underline"
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
       {painted && (
         <PlaceSheet
           place={selected}

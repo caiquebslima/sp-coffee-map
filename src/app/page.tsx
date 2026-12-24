@@ -8,14 +8,17 @@ import { previewFor } from "@/lib/preview";
 /** A link to one café (?cafe=) gets that café's title, text and picture. */
 export async function generateMetadata({ searchParams }: PageProps<"/">): Promise<Metadata> {
   const { cafe } = await searchParams;
-  if (!cafe) return {};
+  const home = { alternates: { canonical: "/" } };
+  if (!cafe) return home;
   const { places, tags } = await getMapData();
   const place = places.find((p) => p.slug === cafe);
-  if (!place) return {};
+  if (!place) return home;
   const { title, description } = previewFor(place, tags);
   return {
     title: `${title} | Bora um Café?`,
     description,
+    // The same café has its own page: that is the one to index.
+    alternates: { canonical: `/cafe/${place.slug}` },
     openGraph: {
       title,
       description,

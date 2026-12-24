@@ -1,13 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import { InlineScript } from "@/components/InlineScript";
+import { SITE } from "@/lib/site";
 import { themeScript } from "@/lib/theme-script";
 import "./globals.css";
 import { CookieBanner } from "@/components/CookieBanner";
 import { VercelAnalytics } from "@/components/VercelAnalytics";
 
 export const metadata: Metadata = {
-  title: "Bora um Café?",
-  description: "Onde tomar café em São Paulo, e o que pedir.",
+  metadataBase: new URL(SITE),
+  title: "Bora um Café? Cafés em São Paulo: onde ir e o que pedir",
+  description:
+    "Mapa de cafeterias em São Paulo com o que os visitantes gostaram: matcha, chás, opções veganas e mais.",
 };
 
 export const viewport: Viewport = {
